@@ -15,23 +15,22 @@ input,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;m
 textarea{min-height:120px;resize:vertical}
 button{padding:10px 16px;border:none;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer;margin-right:8px;margin-bottom:8px}
 button:hover{background:#1d4ed8}
-pre{background:#111;color:#0f0;padding:14px;border-radius:8px;overflow:auto;font-size:12px;max-height:300px}
+pre{background:#f1f1f1;padding:14px;border-radius:8px;overflow:auto;font-size:12px;max-height:300px}
 .del-btn{background:#dc2626}
 .item{border:1px solid #eee;padding:12px;border-radius:8px;margin-bottom:10px}
 </style>
 </head>
 <body>
 <div class="container">
-<h1>CareerBridge 内容管理后台</h1>
+<h1>CareerBridge 动态管理后台</h1>
 
 <!-- 杂志 -->
 <div class="card">
 <h2>📖 杂志内容（中韩求职文章）</h2>
 <input id="magTitle" placeholder="文章标题">
 <textarea id="magContent" placeholder="正文内容（支持中韩双语）"></textarea>
-<button onclick="addMag()">生成杂志卡片代码</button>
+<button onclick="addMag()">新增杂志</button>
 <div id="magList"></div>
-<pre id="magOut"></pre>
 </div>
 
 <!-- 职位推荐 -->
@@ -42,9 +41,8 @@ pre{background:#111;color:#0f0;padding:14px;border-radius:8px;overflow:auto;font
 <input id="jobLoc" placeholder="地点（韩国/国内城市）">
 <input id="jobSalary" placeholder="薪资">
 <textarea id="jobDetail" placeholder="岗位详情"></textarea>
-<button onclick="addJob()">生成职位卡片代码</button>
+<button onclick="addJob()">新增职位</button>
 <div id="jobList"></div>
-<pre id="jobOut"></pre>
 </div>
 
 <!-- 短视频 -->
@@ -52,100 +50,135 @@ pre{background:#111;color:#0f0;padding:14px;border-radius:8px;overflow:auto;font
 <h2>🎬 YouTube视频</h2>
 <input id="vidTitle" placeholder="视频标题">
 <input id="vidUrl" placeholder="YouTube链接">
-<button onclick="addVideo()">生成视频卡片代码</button>
+<button onclick="addVideo()">新增视频</button>
 <div id="vidList"></div>
-<pre id="vidOut"></pre>
 </div>
 
-<div class="card">
-<h2>📌 使用说明</h2>
-<p>1. 填写表单，点按钮生成卡片代码；</p>
-<p>2. 复制下方生成的代码，粘贴到 index.html 对应板块；</p>
-<p>3. git提交推送，GitHub Pages 上线更新；</p>
-<p>4. 仅本地浏览器生效，刷新页面数据清空，适合课程演示。</p>
-</div>
 </div>
 
 <script>
-let magArr = [],jobArr = [],vidArr = [];
-function renderMag(){
+// ✅ 已经填好你的Worker地址！
+const API = "https://careerbridge-db.icey0921.workers.dev";
+
+// 加载全部数据
+async function loadAll() {
+  await loadMag();
+  await loadJob();
+  await loadVideo();
+}
+
+// ========== 杂志 ==========
+async function loadMag() {
+  const res = await fetch(`${API}/api/magazine`);
+  const json = await res.json();
   let html = "";
-  let pre = "";
-  magArr.forEach((it,i)=>{
-    html += `<div class="item">${it.title}<button class="del-btn" onclick="delMag(${i})">删除</button></div>`
-    pre += `<div class="mag-item"><h3>${it.title}</h3><div>${it.content}</div></div>\n`
+  json.list.forEach(it=>{
+    html += `<div class="item">
+      <h3>${it.title}</h3>
+      <div>${it.content}</div>
+      <button class="del-btn" onclick="delMag(${it.id})">删除</button>
+    </div>`
   })
   document.getElementById("magList").innerHTML = html;
-  document.getElementById("magOut").innerText = pre;
 }
-function addMag(){
+async function addMag(){
   const t = document.getElementById("magTitle").value.trim();
   const c = document.getElementById("magContent").value.trim();
-  if(!t)return alert("请填标题");
-  magArr.push({title:t,content:c});
+  if(!t) return alert("请填标题");
+  await fetch(`${API}/api/magazine`,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({title:t,content:c})
+  })
   document.getElementById("magTitle").value="";
   document.getElementById("magContent").value="";
-  renderMag();
+  loadMag();
 }
-function delMag(i){magArr.splice(i,1);renderMag()}
+async function delMag(id){
+  if(!confirm("确定删除？"))return;
+  await fetch(`${API}/api/magazine/${id}`,{method:"DELETE"})
+  loadMag();
+}
 
-function renderJob(){
+// ========== 职位 ==========
+async function loadJob() {
+  const res = await fetch(`${API}/api/job`);
+  const json = await res.json();
   let html = "";
-  let pre = "";
-  jobArr.forEach((it,i)=>{
-    html += `<div class="item">${it.title} @ ${it.company}<button class="del-btn" onclick="delJob(${i})">删除</button></div>`
-    pre += `<div class="job-item">
-<h3>${it.title}</h3>
-<p>公司：${it.company}</p>
-<p>地点：${it.loc}</p>
-<p>薪资：${it.salary}</p>
-<p>${it.detail}</p>
-</div>\n`
+  json.list.forEach(it=>{
+    html += `<div class="item">
+      <h3>${it.title} @ ${it.company}</h3>
+      <p>公司：${it.company}</p>
+      <p>地点：${it.loc}</p>
+      <p>薪资：${it.salary}</p>
+      <p>${it.detail}</p>
+      <button class="del-btn" onclick="delJob(${it.id})">删除</button>
+    </div>`
   })
   document.getElementById("jobList").innerHTML = html;
-  document.getElementById("jobOut").innerText = pre;
 }
-function addJob(){
+async function addJob(){
   const t = document.getElementById("jobTitle").value.trim();
   const com = document.getElementById("jobCompany").value.trim();
   const loc = document.getElementById("jobLoc").value.trim();
   const sal = document.getElementById("jobSalary").value.trim();
   const det = document.getElementById("jobDetail").value.trim();
-  if(!t)return alert("请填职位名称");
-  jobArr.push({title:t,company:com,loc,sal,detail:det});
+  if(!t) return alert("请填写职位名称");
+  await fetch(`${API}/api/job`,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({title:t,company:com,loc,salary:sal,detail:det})
+  })
   document.getElementById("jobTitle").value="";
   document.getElementById("jobCompany").value="";
   document.getElementById("jobLoc").value="";
   document.getElementById("jobSalary").value="";
   document.getElementById("jobDetail").value="";
-  renderJob();
+  loadJob();
 }
-function delJob(i){jobArr.splice(i,1);renderJob()}
+async function delJob(id){
+  if(!confirm("确定删除？"))return;
+  await fetch(`${API}/api/job/${id}`,{method:"DELETE"})
+  loadJob();
+}
 
-function renderVideo(){
+// ========== 视频 ==========
+async function loadVideo() {
+  const res = await fetch(`${API}/api/video`);
+  const json = await res.json();
   let html = "";
-  let pre = "";
-  vidArr.forEach((it,i)=>{
-    html += `<div class="item">${it.title}<button class="del-btn" onclick="delVid(${i})">删除</button></div>`
-    pre += `<div class="video-item">
-<h3>${it.title}</h3>
-<iframe src="${it.url.replace('youtu.be','youtube.com/embed').replace('?si=','/')}" width="100%" height="240"></iframe>
-<p>上述为真实用户视频分享，仅供参考</p>
-</div>\n`
+  json.list.forEach(it=>{
+    const embedUrl = it.url.replace("youtu.be","youtube.com/embed").replace("?si=","/");
+    html += `<div class="item">
+      <h3>${it.title}</h3>
+      <iframe src="${embedUrl}" width="100%" height="240"></iframe>
+      <p>上述为真实用户视频分享，仅供参考</p>
+      <button class="del-btn" onclick="delVid(${it.id})">删除</button>
+    </div>`
   })
   document.getElementById("vidList").innerHTML = html;
-  document.getElementById("vidOut").innerText = pre;
 }
-function addVideo(){
+async function addVideo(){
   const t = document.getElementById("vidTitle").value.trim();
   const u = document.getElementById("vidUrl").value.trim();
-  if(!t||!u)return alert("标题和链接都要填");
-  vidArr.push({title:t,url:u});
+  if(!t||!u) return alert("标题和链接都要填");
+  await fetch(`${API}/api/video`,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({title:t,url:u})
+  })
   document.getElementById("vidTitle").value="";
   document.getElementById("vidUrl").value="";
-  renderVideo();
+  loadVideo();
 }
-function delVid(i){vidArr.splice(i,1);renderVideo()}
+async function delVid(id){
+  if(!confirm("确定删除？"))return;
+  await fetch(`${API}/api/video/${id}`,{method:"DELETE"})
+  loadVideo();
+}
+
+// 页面打开自动加载
+loadAll();
 </script>
 </body>
 </html>
