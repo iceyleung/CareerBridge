@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CareerBridge 管理后台</title>
+<title>CareerBridge 관리后台</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui,sans-serif;margin:0;padding:0}
 body{padding:24px;background:#f5f7fa;color:#222}
@@ -18,53 +18,98 @@ button:hover{background:#1d4ed8}
 pre{background:#f1f1f1;padding:14px;border-radius:8px;overflow:auto;font-size:12px;max-height:300px}
 .del-btn{background:#dc2626}
 .item{border:1px solid #eee;padding:12px;border-radius:8px;margin-bottom:10px}
+.lang-switch{margin-bottom:20px;text-align:right}
 </style>
 </head>
 <body>
 <div class="container">
-<h1>CareerBridge 动态管理后台</h1>
+  <div class="lang-switch">
+    <button onclick="setLang('zh')">中文</button>
+    <button onclick="setLang('ko')">한국어</button>
+  </div>
+  <h1 data-i18n="title">CareerBridge 动态管理后台</h1>
 
-<!-- 杂志 -->
-<div class="card">
-<h2>📖 杂志内容（中韩求职文章）</h2>
-<input id="magTitle" placeholder="文章标题">
-<textarea id="magContent" placeholder="正文内容（支持中韩双语）"></textarea>
-<button onclick="addMag()">新增杂志</button>
-<div id="magList"></div>
-</div>
+  <!-- 杂志 -->
+  <div class="card">
+    <h2 data-i18n="magTitle">📖 杂志内容（中韩求职文章）</h2>
+    <input id="magTitle" data-placeholder-zh="文章标题" data-placeholder-ko="기사 제목" placeholder="文章标题">
+    <textarea id="magContent" data-placeholder-zh="正文内容（支持中韩双语）" data-placeholder-ko="본문 내용(한중 양문 지원)" placeholder="正文内容（支持中韩双语）"></textarea>
+    <button onclick="addMag()" data-i18n="magAdd">新增杂志</button>
+    <div id="magList"></div>
+  </div>
 
-<!-- 职位推荐 -->
-<div class="card">
-<h2>💼 职位推荐</h2>
-<input id="jobTitle" placeholder="职位名称">
-<input id="jobCompany" placeholder="公司名称">
-<input id="jobLoc" placeholder="地点（韩国/国内城市）">
-<input id="jobSalary" placeholder="薪资">
-<textarea id="jobDetail" placeholder="岗位详情"></textarea>
-<button onclick="addJob()">新增职位</button>
-<div id="jobList"></div>
-</div>
+  <!-- 职位推荐 -->
+  <div class="card">
+    <h2 data-i18n="jobTitle">💼 职位推荐</h2>
+    <input id="jobTitle" data-placeholder-zh="职位名称" data-placeholder-ko="직무명" placeholder="职位名称">
+    <input id="jobCompany" data-placeholder-zh="公司名称" data-placeholder-ko="회사명" placeholder="公司名称">
+    <input id="jobLoc" data-placeholder-zh="地点（韩国/国内城市）" data-placeholder-ko="지역(한국/중국 도시)" placeholder="地点（韩国/国内城市）">
+    <input id="jobSalary" data-placeholder-zh="薪资" data-placeholder-ko="급여" placeholder="薪资">
+    <textarea id="jobDetail" data-placeholder-zh="岗位详情" data-placeholder-ko="직무 상세 내용" placeholder="岗位详情"></textarea>
+    <button onclick="addJob()" data-i18n="jobAdd">新增职位</button>
+    <div id="jobList"></div>
+  </div>
 
-<!-- 短视频 -->
-<div class="card">
-<h2>🎬 YouTube视频</h2>
-<input id="vidTitle" placeholder="视频标题">
-<input id="vidUrl" placeholder="YouTube链接">
-<button onclick="addVideo()">新增视频</button>
-<div id="vidList"></div>
-</div>
-
+  <!-- 短视频 -->
+  <div class="card">
+    <h2 data-i18n="videoTitle">🎬 YouTube视频</h2>
+    <input id="vidTitle" data-placeholder-zh="视频标题" data-placeholder-ko="영상 제목" placeholder="视频标题">
+    <input id="vidUrl" data-placeholder-zh="YouTube链接" data-placeholder-ko="YouTube 링크" placeholder="YouTube链接">
+    <button onclick="addVideo()" data-i18n="videoAdd">新增视频</button>
+    <div id="vidList"></div>
+  </div>
 </div>
 
 <script>
-// ✅ 已经填好你的Worker地址！
 const API = "https://careerbridge-db.icey0921.workers.dev";
+let currentLang = "zh";
 
-// 加载全部数据
-async function loadAll() {
-  await loadMag();
-  await loadJob();
-  await loadVideo();
+// 双语文本库
+const i18n = {
+  zh: {
+    title: "CareerBridge 动态管理后台",
+    magTitle: "📖 杂志内容（中韩求职文章）",
+    magAdd: "新增杂志",
+    jobTitle: "💼 职位推荐",
+    jobAdd: "新增职位",
+    videoTitle: "🎬 YouTube视频",
+    videoAdd: "新增视频",
+    del: "删除",
+    confirmDel: "确定删除？",
+    alertMagTitle: "请填标题",
+    alertJobTitle: "请填写职位名称",
+    alertVideo: "标题和链接都要填",
+    videoTip: "上述为真实用户视频分享，仅供参考"
+  },
+  ko: {
+    title: "CareerBridge 관리 백엔드",
+    magTitle: "📖 매거진 내용(한중 취업 기사)",
+    magAdd: "매거진 추가",
+    jobTitle: "💼 채용 추천",
+    jobAdd: "직무 추가",
+    videoTitle: "🎬 YouTube 영상",
+    videoAdd: "영상 추가",
+    del: "삭제",
+    confirmDel: "정말 삭제하시겠습니까?",
+    alertMagTitle: "제목을 입력해 주세요",
+    alertJobTitle: "직무명을 입력해 주세요",
+    alertVideo: "제목과 링크 모두 입력해야 합니다",
+    videoTip: "위 내용은 실제 사용자 영상 공유로 참고용입니다"
+  }
+};
+
+// 切换语言
+function setLang(lang) {
+  currentLang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    const key = el.getAttribute("data-i18n");
+    el.innerText = i18n[lang][key];
+  })
+  document.querySelectorAll("input,textarea").forEach(el=>{
+    const p = el.getAttribute(`data-placeholder-${lang}`);
+    if(p) el.placeholder = p;
+  })
+  loadAll();
 }
 
 // ========== 杂志 ==========
@@ -76,7 +121,7 @@ async function loadMag() {
     html += `<div class="item">
       <h3>${it.title}</h3>
       <div>${it.content}</div>
-      <button class="del-btn" onclick="delMag(${it.id})">删除</button>
+      <button class="del-btn" onclick="delMag(${it.id})">${i18n[currentLang].del}</button>
     </div>`
   })
   document.getElementById("magList").innerHTML = html;
@@ -84,7 +129,7 @@ async function loadMag() {
 async function addMag(){
   const t = document.getElementById("magTitle").value.trim();
   const c = document.getElementById("magContent").value.trim();
-  if(!t) return alert("请填标题");
+  if(!t) return alert(i18n[currentLang].alertMagTitle);
   await fetch(`${API}/api/magazine`,{
     method:"POST",
     headers:{"Content-Type":"application/json"},
@@ -95,7 +140,7 @@ async function addMag(){
   loadMag();
 }
 async function delMag(id){
-  if(!confirm("确定删除？"))return;
+  if(!confirm(i18n[currentLang].confirmDel))return;
   await fetch(`${API}/api/magazine/${id}`,{method:"DELETE"})
   loadMag();
 }
@@ -112,7 +157,7 @@ async function loadJob() {
       <p>地点：${it.loc}</p>
       <p>薪资：${it.salary}</p>
       <p>${it.detail}</p>
-      <button class="del-btn" onclick="delJob(${it.id})">删除</button>
+      <button class="del-btn" onclick="delJob(${it.id})">${i18n[currentLang].del}</button>
     </div>`
   })
   document.getElementById("jobList").innerHTML = html;
@@ -123,7 +168,7 @@ async function addJob(){
   const loc = document.getElementById("jobLoc").value.trim();
   const sal = document.getElementById("jobSalary").value.trim();
   const det = document.getElementById("jobDetail").value.trim();
-  if(!t) return alert("请填写职位名称");
+  if(!t) return alert(i18n[currentLang].alertJobTitle);
   await fetch(`${API}/api/job`,{
     method:"POST",
     headers:{"Content-Type":"application/json"},
@@ -137,7 +182,7 @@ async function addJob(){
   loadJob();
 }
 async function delJob(id){
-  if(!confirm("确定删除？"))return;
+  if(!confirm(i18n[currentLang].confirmDel))return;
   await fetch(`${API}/api/job/${id}`,{method:"DELETE"})
   loadJob();
 }
@@ -152,8 +197,8 @@ async function loadVideo() {
     html += `<div class="item">
       <h3>${it.title}</h3>
       <iframe src="${embedUrl}" width="100%" height="240"></iframe>
-      <p>上述为真实用户视频分享，仅供参考</p>
-      <button class="del-btn" onclick="delVid(${it.id})">删除</button>
+      <p>${i18n[currentLang].videoTip}</p>
+      <button class="del-btn" onclick="delVid(${it.id})">${i18n[currentLang].del}</button>
     </div>`
   })
   document.getElementById("vidList").innerHTML = html;
@@ -161,7 +206,7 @@ async function loadVideo() {
 async function addVideo(){
   const t = document.getElementById("vidTitle").value.trim();
   const u = document.getElementById("vidUrl").value.trim();
-  if(!t||!u) return alert("标题和链接都要填");
+  if(!t||!u) return alert(i18n[currentLang].alertVideo);
   await fetch(`${API}/api/video`,{
     method:"POST",
     headers:{"Content-Type":"application/json"},
@@ -172,12 +217,16 @@ async function addVideo(){
   loadVideo();
 }
 async function delVid(id){
-  if(!confirm("确定删除？"))return;
+  if(!confirm(i18n[currentLang].confirmDel))return;
   await fetch(`${API}/api/video/${id}`,{method:"DELETE"})
   loadVideo();
 }
 
-// 页面打开自动加载
+async function loadAll() {
+  await loadMag();
+  await loadJob();
+  await loadVideo();
+}
 loadAll();
 </script>
 </body>
