@@ -713,14 +713,18 @@ function linkList(){
 }
 
 // ---- 职位推荐逐条管理 ----
-const JOB_CITIES = { CN:['北京','上海','深圳','广州','杭州'], KR:['首尔','釜山','仁川','大田','水原'] };
+const JOB_CITIES = { CN:['北京','上海','深圳','广州','杭州','成都','重庆','南京','武汉','苏州','天津','西安','长沙','青岛','厦门','宁波','东莞'], KR:['首尔','釜山','仁川','大田','水原'] };
 const JOB_CATS = [
   {id:'it', name:{zh:'IT与软件开发',ko:'IT·소프트웨어'}},
   {id:'trade', name:{zh:'国际贸易',ko:'국제무역'}},
   {id:'marketing', name:{zh:'市场营销',ko:'마케팅'}},
   {id:'design', name:{zh:'设计',ko:'디자인'}},
   {id:'education', name:{zh:'教育与语言',ko:'교육·언어'}},
-  {id:'admin', name:{zh:'行政与商务支持',ko:'행정·비즈니스 지원'}}
+  {id:'admin', name:{zh:'行政与商务支持',ko:'행정·비즈니스 지원'}},
+  {id:'finance', name:{zh:'金融财会',ko:'금융·회계'}},
+  {id:'media', name:{zh:'传媒与内容',ko:'미디어·콘텐츠'}},
+  {id:'engineering', name:{zh:'工程技术',ko:'공학·기술'}},
+  {id:'healthcare', name:{zh:'医疗健康',ko:'의료·건강'}}
 ];
 const JOB_SUBS = {
   it:[['frontend','前端开发','프론트엔드 개발'],['backend','后端开发','백엔드 개발'],['data','数据分析','데이터 분석'],['qa','软件测试','소프트웨어 QA'],['mobile','移动应用开发','모바일 앱 개발']],
@@ -728,7 +732,11 @@ const JOB_SUBS = {
   marketing:[['digital','数字营销','디지털 마케팅'],['social','社交媒体运营','SNS 운영'],['brand','品牌策划','브랜드 기획'],['research','市场调研','시장 조사'],['content','内容营销','콘텐츠 마케팅']],
   design:[['ui','UI设计','UI 디자인'],['ux','UX研究','UX 리서치'],['graphic','平面设计','그래픽 디자인'],['visual','视觉设计','비주얼 디자인'],['product','产品设计','제품 디자인']],
   education:[['chinese','中文助教','중국어 교육 보조'],['korean','韩语助教','한국어 교육 보조'],['translation','双语翻译','한중 번역'],['course','课程运营','교육 과정 운영'],['editor','语言内容编辑','어학 콘텐츠 편집']],
-  admin:[['admin','行政助理','행정 사무원'],['hr','人力资源助理','인사 사무원'],['support','客户支持','고객 지원'],['coord','商务协调','비즈니스 코디네이터'],['project','项目助理','프로젝트 어시스턴트']]
+  admin:[['admin','行政助理','행정 사무원'],['hr','人力资源助理','인사 사무원'],['support','客户支持','고객 지원'],['coord','商务协调','비즈니스 코디네이터'],['project','项目助理','프로젝트 어시스턴트']],
+  finance:[['accounting','会计','회계사'],['finance','财务','재무'],['audit','审计','감사'],['risk','风控','리스크 관리'],['banker','银行柜员','은행원']],
+  media:[['newmedia','新媒体运营','뉴미디어 운영'],['reporter','记者编辑','기자·편집자'],['video','短视频策划','숏폼 기획'],['pr','公关','홍보'],['creator','内容创作','콘텐츠 창작']],
+  engineering:[['mechanical','机械工程','기계공학'],['electrical','电气工程','전기공학'],['quality','质量工程','품질공학'],['process','工艺工程师','공정기술자'],['techsupport','技术支持','기술지원']],
+  healthcare:[['nurse','护士','간호사'],['pharmacist','药师','약사'],['health','健康管理','건강관리'],['mededitor','医学编辑','의학 편집자'],['rehab','康复助理','재활 보조']]
 };
 let jEditId = null;
 
