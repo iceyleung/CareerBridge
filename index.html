@@ -57,7 +57,6 @@
 .cb-video-info{padding:11px;display:flex;flex-direction:column;gap:5px}
 .cb-video-info h3{font-size:13px;line-height:1.4;margin:0}
 .cb-video-meta{display:flex;justify-content:space-between;color:#546b86;font-size:12px}
-.cb-video-note{text-align:center;color:#6b8099;font-size:12.5px;margin:12px 0 0}
 .cb-mini{border:1px solid #c5d5ea;background:#fff;border-radius:8px;padding:6px 10px;font-size:12px;color:#1a5ba6}
 .cb-mini:hover{background:#e8f1fb}
 .cb-news-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -89,7 +88,6 @@
 <section class="cb-section" id="cbMagVideos">
   <div class="cb-section-head"><h2 data-cb="vid.title">인기 숏폼 · 인터뷰 영상</h2><p data-cb="vid.sub">30~60초 세로형 콘텐츠</p></div>
   <div class="cb-video-grid" id="cbVideoGrid"></div>
-  <p class="cb-video-note" data-cb="vid.note"></p>
 </section>
 
 <!-- 카드뉴스 -->
@@ -390,35 +388,7 @@ function resumeValidation(){
  }
  return errors;
 }
-// 部署 Worker 后把下面填成你的 Worker 地址，例如 https://cb-translate.你的子域.workers.dev
-// 留空时回退到 Google 公共端点（不稳定，仅供临时使用）。
-const TL_PROXY='';
-async function mmTranslate(text,sl,tl){
-  const c=new AbortController();const ct=setTimeout(()=>c.abort(),9000);
-  try{
-    const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair='+sl+'|'+tl;
-    const r=await fetch(url,{signal:c.signal});
-    if(!r.ok)throw new Error('http '+r.status);
-    const j=await r.json();
-    const txt=j&&j.responseData&&j.responseData.translatedText;
-    if(!txt||j.responseStatus!==200)throw new Error('empty');
-    const div=document.createElement('div');div.innerHTML=txt;
-    const out=div.textContent;
-    if(!out||out.trim()===text.trim())throw new Error('untranslated');
-    return out;
-  }finally{clearTimeout(ct);}
-}
 async function translateText(text,sl,tl){
-  if(TL_PROXY){
-    const pc=new AbortController();const pt=setTimeout(()=>pc.abort(),9000);
-    try{
-      const r=await fetch(TL_PROXY,{method:'POST',headers:{'Content-Type':'application/json'},signal:pc.signal,body:JSON.stringify({source:sl,target:tl,text})});
-      const j=await r.json();
-      if(j&&j.translatedText)return j.translatedText;
-      throw new Error('proxy no result');
-    }finally{clearTimeout(pt);}
-  }
-  try{const out=await mmTranslate(text,sl,tl);if(out)return out;}catch(_){}
   const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+sl+'&tl='+tl+'&dt=t&q='+encodeURIComponent(text);
   const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),9000);
   try{
@@ -436,28 +406,24 @@ async function autoTranslate(dir){
   const longKeys=['work','internship','campus'];
   for(const key of ASSIST_FIELDS){
     if(key==='name'||key==='contact')continue;
-    const src=dir==='ko'?assistantData[key].trim():assistantKorean[key].trim();
+    const src=dir==='ko'?assistantKorean[key].trim():sourceValue(key);
     if(!src)continue;
     const dstEl=document.getElementById(dir==='ko'?('assist-ko-'+key):('assist-'+key));
     if(dir==='ko'?assistantKorean[key].trim():assistantData[key].trim())continue;
     try{
-      let translated;
       if(longKeys.includes(key)){
         const lines=src.split(/\n+/);const outLines=[];
-        for(const ln of lines){const t=ln.trim();if(!t){outLines.push('');continue;}const r=await translateText(t,dir==='ko'?'zh-CN':'ko',dir==='ko'?'ko':'zh-CN');if(!r)throw new Error('empty');outLines.push(r);}
-        translated=outLines.join('\n');
+        for(const ln of lines){const t=ln.trim();outLines.push(t?await translateText(t,dir==='ko'?'zh-CN':'ko',dir==='ko'?'ko':'zh-CN'):'');}
+        if(dir==='ko')assistantKorean[key]=outLines.join('\n');else assistantData[key]=outLines.join('\n');
       }else{
         const res=await translateText(src,dir==='ko'?'zh-CN':'ko',dir==='ko'?'ko':'zh-CN');
-        if(!res)throw new Error('empty');
-        translated=res;
+        if(dir==='ko')assistantKorean[key]=res;else assistantData[key]=res;
       }
-      if(dir==='ko')assistantKorean[key]=translated;else assistantData[key]=translated;
-      if(dstEl)dstEl.value=translated;
+      if(dstEl)dstEl.value=dir==='ko'?assistantKorean[key]:assistantData[key];
       done++;
     }catch(e){fail++;}
   }
-  if(fail&&done===0){err.textContent=A('autoTrFail');}
-  else if(fail){err.textContent=A('autoTrPartial').replace('{n}',String(fail));}
+  if(fail){err.textContent=A('autoTrPartial').replace('{n}',String(fail));}
   else if(done){err.textContent=A('autoTrDone');}
   else{err.textContent=lang==='zh'?'没有需要翻译的字段（源语言为空，或目标语言已填写）。':'번역할 항목이 없습니다(원문 미입력 또는 대상 언어 이미 작성).';}
 }
@@ -478,7 +444,7 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
       "nav.magazine":"매거진","nav.jobs":"채용 추천","nav.resume":"한중 이력서","nav.interview":"면접 준비","nav.analysis":"커리어 분석",
       "hero.ctaJobs":"채용정보 바로가기","hero.ctaMag":"매거진 보기",
       "mag.title":"CareerBridge 매거진","mag.sub":"취업 정보와 실제 경험을 공유하는 디지털 콘텐츠","mag.read":"읽기","mag.pending":"콘텐츠 준비 중",
-      "vid.title":"매거진 영상","vid.sub":"유튜브 영상을 사이트 내에서 바로 재생할 수 있습니다","vid.note":"위 영상은 실제 사용자가 공유한 내용이며 참고용입니다.","vid.source":"원본 영상",
+      "vid.title":"매거진 영상","vid.sub":"유튜브 영상을 사이트 내에서 바로 재생합니다","vid.source":"원본 영상",
       "news.title":"한·중 취업 정보 카드뉴스","news.sub":"채용 문화와 준비 체크리스트","news.more":"자세히 보기",
       "cat.class":"1분 취업 클래스","cat.interview":"한·중 청년 인터뷰","cat.vlog":"글로벌 직장인 VLOG","cat.news":"취업 카드뉴스"
     },
@@ -486,7 +452,7 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
       "nav.magazine":"杂志","nav.jobs":"职位推荐","nav.resume":"双语简历","nav.interview":"面试准备","nav.analysis":"职业分析",
       "hero.ctaJobs":"查看职位","hero.ctaMag":"浏览杂志",
       "mag.title":"CareerBridge 杂志","mag.sub":"分享求职信息与真实经验的数字内容","mag.read":"阅读","mag.pending":"内容准备中",
-      "vid.title":"杂志视频","vid.sub":"可在站内直接播放 YouTube 视频","vid.note":"上述为真实用户视频分享，仅供参考","vid.source":"原视频",
+      "vid.title":"杂志视频","vid.sub":"在站内直接播放 YouTube 视频","vid.source":"原视频",
       "news.title":"中韩求职图文资讯","news.sub":"招聘文化与准备清单","news.more":"查看详情",
       "cat.class":"一分钟求职课堂","cat.interview":"中韩青年访谈","cat.vlog":"全球职场VLOG","cat.news":"求职资讯"
     }
@@ -668,4 +634,932 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
 
   window.cbRender=function(){renderStatic();renderPosts();renderVideos();renderNews();};
 })();
-</script></body></html>
+</script><!-- ========== 管理员后台面板 ========== -->
+<div style="margin:30px auto;max-width:1100px;border:1px solid #ccc;padding:20px;border-radius:12px;">
+  <h2>🔐 管理后台</h2>
+  <div id="admin-login">
+    <input type="password" id="admin-pwd" placeholder="输入管理员密码" style="padding:8px;width:250px;">
+    <button onclick="adminLogin()" style="padding:8px 16px;margin-left:8px;">登录</button>
+  </div>
+  <div id="admin-panel" style="display:none;">
+    <div style="display:flex;gap:10px;margin:15px 0;">
+      <button onclick="switchTab('magTab')">杂志管理</button>
+      <button onclick="switchTab('jobTab')">职位管理</button>
+      <button onclick="switchTab('videoTab')">视频管理</button>
+    </div>
+
+    <!-- 杂志 -->
+    <div id="magTab" class="tab">
+      <h3>新增杂志文章</h3>
+      <input type="text" id="magTitle" placeholder="标题" style="width:100%;padding:8px;margin:6px 0;">
+      <textarea id="magContent" rows="6" placeholder="正文内容（支持中韩双语）" style="width:100%;padding:8px;"></textarea>
+      <button onclick="addMagazine()" style="margin:8px 0;">提交新增</button>
+      <div id="magList"></div>
+    </div>
+
+    <!-- 职位 -->
+    <div id="jobTab" class="tab" style="display:none;">
+      <h3>新增职位</h3>
+      <input type="text" id="jobTitle" placeholder="职位名称" style="width:100%;padding:8px;margin:6px 0;">
+      <input type="text" id="jobCompany" placeholder="公司" style="width:100%;padding:8px;margin:6px 0;">
+      <input type="text" id="jobLoc" placeholder="地点" style="width:100%;padding:8px;margin:6px 0;">
+      <input type="text" id="jobSalary" placeholder="薪资" style="width:100%;padding:8px;margin:6px 0;">
+      <input type="text" id="jobLink" placeholder="详情链接" style="width:100%;padding:8px;margin:6px 0;">
+      <button onclick="addJob()" style="margin:8px 0;">提交新增</button>
+      <div id="jobList"></div>
+    </div>
+
+    <!-- 视频 -->
+    <div id="videoTab" class="tab" style="display:none;">
+      <h3>新增Youtube视频</h3>
+      <input type="text" id="videoTitle" placeholder="视频标题" style="width:100%;padding:8px;margin:6px 0;">
+      <input type="text" id="videoUrl" placeholder="youtube / shorts 链接" style="width:100%;padding:8px;margin:6px 0;">
+      <input type="text" id="videoDesc" placeholder="简介文字" style="width:100%;padding:8px;margin:6px 0;">
+      <button onclick="addVideo()" style="margin:8px 0;">提交新增</button>
+      <div id="videoList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = "https://careerbridge-api.icey0921.workers.dev";
+const ADMIN_PASS = "admin123";
+
+function adminLogin(){
+  const p = document.getElementById("admin-pwd").value;
+  if(p === ADMIN_PASS){
+    document.getElementById("admin-login").style.display="none";
+    document.getElementById("admin-panel").style.display="block";
+    loadMag();loadJobs();loadVideos();
+  }else alert("密码错误");
+}
+function switchTab(id){
+  document.querySelectorAll(".tab").forEach(t=>t.style.display="none");
+  document.getElementById(id).style.display="block";
+}
+
+// 杂志
+async function loadMag(){
+  const res = await fetch(API_BASE+"/api/magazine");
+  const arr = await res.json();
+  let html = "<hr><h4>已有列表（点击删除）</h4>";
+  arr.forEach(i=>{
+    html += `<div style="padding:6px;border-bottom:1px solid #eee;">${i.title} <button onclick="delMag(${i.id})">删除</button></div>`;
+  })
+  document.getElementById("magList").innerHTML = html;
+}
+async function addMagazine(){
+  const title = document.getElementById("magTitle").value;
+  const content = document.getElementById("magContent").value;
+  await fetch(API_BASE+"/api/magazine",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({title,content})
+  })
+  loadMag();alert("添加成功");
+}
+async function delMag(id){
+  if(!confirm("确认删除？"))return;
+  await fetch(API_BASE+`/api/magazine/${id}`,{method:"DELETE"});
+  loadMag();
+}
+
+// 职位
+async function loadJobs(){
+  const res = await fetch(API_BASE+"/api/jobs");
+  const arr = await res.json();
+  let html = "<hr><h4>已有列表</h4>";
+  arr.forEach(i=>{
+    html += `<div style="padding:6px;border-bottom:1px solid #eee;">${i.title} | ${i.company} <button onclick="delJob(${i.id})">删除</button></div>`;
+  })
+  document.getElementById("jobList").innerHTML = html;
+}
+async function addJob(){
+  const data = {
+    title:document.getElementById("jobTitle").value,
+    company:document.getElementById("jobCompany").value,
+    location:document.getElementById("jobLoc").value,
+    salary:document.getElementById("jobSalary").value,
+    link:document.getElementById("jobLink").value
+  };
+  await fetch(API_BASE+"/api/jobs",{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)
+  })
+  loadJobs();alert("添加成功");
+}
+async function delJob(id){
+  if(!confirm("确认删除？"))return;
+  await fetch(API_BASE+`/api/jobs/${id}`,{method:"DELETE"});
+  loadJobs();
+}
+
+// 视频
+async function loadVideos(){
+  const res = await fetch(API_BASE+"/api/videos");
+  const arr = await res.json();
+  let html = "<hr><h4>已有列表</h4>";
+  arr.forEach(i=>{
+    html += `<div style="padding:6px;border-bottom:1px solid #eee;">${i.title} <button onclick="delVideo(${i.id})">删除</button></div>`;
+  })
+  document.getElementById("videoList").innerHTML = html;
+}
+async function addVideo(){
+  const data = {
+    title:document.getElementById("videoTitle").value,
+    yt_url:document.getElementById("videoUrl").value,
+    desc:document.getElementById("videoDesc").value
+  };
+  await fetch(API_BASE+"/api/videos",{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)
+  })
+  loadVideos();alert("添加成功");
+}
+async function delVideo(id){
+  if(!confirm("确认删除？"))return;
+  await fetch(API_BASE+`/api/videos/${id}`,{method:"DELETE"});
+  loadVideos();
+}
+</script>
+
+</body></html><!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CareerBridge | 连接中韩两国的职业桥梁</title><style>
+:root{font-family:system-ui,-apple-system,"Microsoft YaHei","Malgun Gothic",sans-serif;color:#183254;background:#f4f8ff}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #75a9ff;outline-offset:2px}.top{background:linear-gradient(120deg,#123b82,#1675d5);color:white;padding:22px max(18px,calc((100vw - 1200px)/2))}.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:24px;font-weight:800}.lang{background:white;color:#174a91;border:0;border-radius:10px;padding:9px 13px}.hero{padding:36px 0 26px}.hero h1{font-size:clamp(26px,4vw,40px);margin:0 0 12px}.hero p{margin:0;line-height:1.7;max-width:750px}.wrap{max-width:1200px;margin:auto;padding:26px 18px 60px}.notice{background:#e6f1ff;border-left:4px solid #2675d8;border-radius:9px;padding:14px 18px;margin-bottom:22px;line-height:1.6}.layout{display:grid;grid-template-columns:285px minmax(0,1fr);gap:22px;align-items:start}.panel{background:white;border:1px solid #dce8f8;border-radius:16px;box-shadow:0 8px 25px #1c4a8310;padding:20px;min-width:0}.filters h2,.results h2{font-size:20px;margin:0 0 16px}.field{margin:0 0 15px}.field label,.field .label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}.field select,.field input{width:100%;min-width:0;padding:10px;border:1px solid #c5d5ea;border-radius:9px;background:white;color:#203c5e}.field .hint{font-size:12px;color:#526985;margin-top:5px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:9px}.smallgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.smallgrid label{font-size:12px;font-weight:400}.smallgrid select{padding:8px 3px}.check{display:flex;align-items:center;gap:7px;font-size:13px;margin:8px 0}.check input{width:auto}.primary,.secondary{border-radius:9px;padding:10px 15px;font-weight:700}.primary{background:#1769ca;color:white;border:1px solid #1769ca}.secondary{background:white;color:#1a5ba6;border:1px solid #b5cbe8}.wide{width:100%}.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:15px;color:#546b86;font-size:13px}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.job{border:1px solid #dae6f6;border-radius:13px;padding:16px;background:#fff;min-width:0;display:flex;flex-direction:column;gap:10px}.job h3{font-size:17px;margin:0;overflow-wrap:anywhere}.job p{margin:0;font-size:13px;color:#536985;overflow-wrap:anywhere}.pill{font-size:11px;border-radius:20px;padding:4px 9px;background:#e8f2ff;color:#155ab1;display:inline-block}.tags{display:flex;flex-wrap:wrap;gap:5px}.score{font-size:13px;font-weight:700;color:#0b65b9}.job button{margin-top:auto}.more{margin:20px auto 0;display:block}.empty{padding:22px;border:1px dashed #9ab9e1;border-radius:12px;background:#f4f8ff}.near{margin-top:24px}.near h3{margin-bottom:10px}.bad{color:#a53b26;font-size:12px}.error{color:#a42323;font-size:13px;min-height:18px;margin:5px 0 12px}.overlay{position:fixed;inset:0;background:#091c3ca8;display:flex;align-items:center;justify-content:center;padding:22px;z-index:20}.overlay[hidden]{display:none}.dialog{width:min(740px,100%);max-height:calc(100dvh - 44px);background:white;border-radius:16px;display:flex;flex-direction:column;overflow:hidden}.dialoghead{padding:16px 20px;border-bottom:1px solid #dce8f8;display:flex;align-items:center;justify-content:space-between;gap:12px}.dialoghead h2{margin:0;font-size:20px}.dialogbody{padding:20px;overflow-y:auto;overscroll-behavior:contain}.detailrow{padding:11px 0;border-bottom:1px solid #edf1f7;line-height:1.65;overflow-wrap:anywhere}.detailrow strong{display:block;font-size:13px;color:#526783}.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.links a{display:inline-block;text-decoration:none}.foot{font-size:12px;color:#627895;margin-top:18px;line-height:1.7}body.modalopen{overflow:hidden}@media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:850px){.layout{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.cards{grid-template-columns:1fr}.panel{padding:15px}.wrap{padding:18px 12px 40px}.top{padding:18px 14px}.overlay{padding:0}.dialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.dialoghead{flex-shrink:0}.dialogbody{flex:1}.brand{font-size:20px}}
+.assist-root{margin-top:24px;min-width:0;overflow-wrap:anywhere}.assist-nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.assist-nav button{min-height:42px}.assist-panel{padding:22px}.auto-tr-row{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}.auto-tr-row button{flex:1 1 0;min-width:160px}.assist-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.assist-field{display:flex;flex-direction:column;gap:5px;min-width:0;font-weight:600}.assist-field input,.assist-field textarea,.assist-version textarea{width:100%;box-sizing:border-box;border:1px solid #c6d7e8;border-radius:8px;padding:10px;font:inherit;color:#16324c;background:white}.assist-field textarea{resize:vertical}.assist-output{margin-top:18px}.assist-dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.assist-version{min-width:0}.assist-version textarea{resize:vertical;min-height:280px;line-height:1.65}.assist-version button{margin-top:8px}.assist-tips{margin-top:24px;border-top:1px solid #d8e5f3;padding-top:12px}.assist-tips p{line-height:1.6}@media(max-width:680px){.assist-fields,.assist-dual{grid-template-columns:1fr}.assist-panel{padding:14px}.assist-nav button{flex:1 1 42%}}
+/* ===== CareerBridge 신규 콘텐츠 (슬라이드쇼·매거진·숏폼·카드뉴스·출처) ===== */
+.cb-nav{display:flex;gap:4px;flex-wrap:wrap}
+.cb-nav a{color:#fff;text-decoration:none;padding:7px 11px;border-radius:9px;font-size:13px}
+.cb-nav a:hover{background:rgba(255,255,255,.18)}
+.cb-nav a.active{background:#fff;color:#174a91;font-weight:700}
+.cb-view{display:none}
+.cb-view.active{display:block}
+.cb-hero-stage{position:relative;overflow:hidden;min-height:280px}
+.cb-slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .8s ease}
+.cb-slide.active{opacity:1}
+.cb-slide::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,38,74,.30),rgba(9,38,74,.68))}
+.cb-hero-inner{position:relative;z-index:2;max-width:1100px;margin:0 auto;padding:34px 18px 26px}
+.cb-hero-badge{display:inline-block;font-size:12px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:5px 12px;border-radius:999px;margin-bottom:10px}
+.cb-hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.cb-btn{display:inline-flex;align-items:center;gap:7px;border-radius:10px;padding:10px 16px;font-weight:700;text-decoration:none;border:1px solid transparent}
+.cb-btn-primary{background:#1769ca;color:#fff}
+.cb-btn-ghost{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.4)}
+.cb-controls{position:absolute;right:18px;bottom:16px;z-index:3;display:flex;gap:8px;align-items:center}
+.cb-dotbtn{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center}
+.cb-dots{position:absolute;left:20px;bottom:20px;z-index:3;display:flex;gap:7px}
+.cb-dots span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.45)}
+.cb-dots span.active{background:#fff;width:18px;border-radius:999px}
+.cb-section{padding:40px 0 8px}
+.cb-section-head{margin-bottom:20px}
+.cb-section-head h2{font-size:22px;color:#123b82;margin:0 0 6px}
+.cb-section-head p{color:#546b86;margin:0}
+.cb-head-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.cb-post-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:1000px){.cb-post-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cb-post-grid{grid-template-columns:1fr}}
+.cb-post{background:#fff;border:1px solid #dce8f8;border-radius:15px;overflow:hidden;box-shadow:0 8px 22px #1c4a8310;display:flex;flex-direction:column}
+.cb-post-thumb{aspect-ratio:16/10;background:#e8f1fb;overflow:hidden}
+.cb-post-thumb img{width:100%;height:100%;object-fit:cover}
+.cb-post-body{padding:15px;display:flex;flex-direction:column;gap:7px;flex:1}
+.cb-post-body h3{font-size:15px;color:#123b82;line-height:1.45;margin:0}
+.cb-post-body p{color:#536985;font-size:13px;margin:0}
+.cb-post-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#546b86}
+.cb-pending{background:#fff4e5;color:#b26014;padding:3px 10px;border-radius:999px;font-size:12px}
+.cb-post-ready{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.cb-post-ready:hover{transform:translateY(-3px);box-shadow:0 12px 28px #1c4a8318}
+.cb-post-intro{margin:0 0 12px}
+#realSearch{background:#f4f8ff;border:1px dashed #9ab9e1;border-radius:12px;padding:14px;margin-bottom:15px}
+#realSearch .links{margin-top:10px}
+.cb-video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.cb-video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cb-video-grid{grid-template-columns:1fr}}
+.cb-video-card{background:#fff;border:1px solid #dce8f8;border-radius:15px;overflow:hidden;box-shadow:0 8px 22px #1c4a8310;display:flex;flex-direction:column}
+.cb-video-thumb{position:relative;background:#123b82;display:grid;place-items:center;overflow:hidden;aspect-ratio:16/9}
+.cb-video-thumb img{width:100%;height:100%;object-fit:cover}
+.cb-play{position:absolute;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.92);color:#1769ca;border:none;display:grid;place-items:center;box-shadow:0 8px 22px #1c4a8310}
+.cb-play::after{content:"";border-left:15px solid currentColor;border-top:9px solid transparent;border-bottom:9px solid transparent;margin-left:4px}
+.cb-video-thumb .cb-pending{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:2;background:rgba(255,255,255,.92)}
+.cb-video-info{padding:11px;display:flex;flex-direction:column;gap:5px}
+.cb-video-info h3{font-size:13px;line-height:1.4;margin:0}
+.cb-video-meta{display:flex;justify-content:space-between;color:#546b86;font-size:12px}
+.cb-mini{border:1px solid #c5d5ea;background:#fff;border-radius:8px;padding:6px 10px;font-size:12px;color:#1a5ba6}
+.cb-mini:hover{background:#e8f1fb}
+.cb-news-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.cb-news-grid{grid-template-columns:1fr}}
+.cb-news-card{background:#fff;border:1px solid #dce8f8;border-left:4px solid #2675d8;border-radius:15px;padding:18px;box-shadow:0 8px 22px #1c4a8310;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.cb-news-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #1c4a8318}
+.cb-news-card h3{color:#123b82;margin:0 0 7px;font-size:16px}
+.cb-news-card p{color:#536985;font-size:13px;margin:0}
+.cb-news-more{display:inline-block;margin-top:10px;color:#1769ca;font-size:12px;font-weight:700}
+.cb-news-detail{display:flex;flex-direction:column;gap:10px}
+.cb-news-detail li{line-height:1.65;color:#33506e;margin:0}
+.cb-news-detail ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px}
+.cb-popup-backdrop{position:fixed;inset:0;background:#091c3ca8;z-index:120;display:none;align-items:center;justify-content:center;padding:20px}
+.cb-popup-backdrop.open{display:flex}
+.cb-popup{background:#fff;border-radius:16px;max-width:720px;width:100%;overflow:hidden;box-shadow:0 8px 25px #1c4a8320}
+.cb-popup-head{display:flex;justify-content:space-between;align-items:center;padding:15px 19px;border-bottom:1px solid #dce8f8}
+.cb-popup-body{padding:19px}
+.cb-popup-body iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+.cb-popup-meta{margin-top:13px;color:#546b86;font-size:13px;display:flex;flex-direction:column;gap:5px}
+</style></head><body><header class="top"><div class="topbar"><div class="brand">CareerBridge</div><nav class="cb-nav" id="cbNav"><a href="#magazine" data-nav="magazine" data-cb="nav.magazine">매거진</a><a href="#jobs" data-nav="jobs" data-cb="nav.jobs">채용 추천</a><a href="#resume" data-nav="resume" data-cb="nav.resume">한중 이력서</a><a href="#interview" data-nav="interview" data-cb="nav.interview">면접 준비</a><a href="#analysis" data-nav="analysis" data-cb="nav.analysis">커리어 분석</a></nav><button id="language" class="lang" type="button">한국어</button></div><div class="hero cb-hero-stage"><div id="cbSlides" class="cb-slide-wrap"></div><div class="cb-hero-inner"><h1 data-t="hero">连接中韩两国的职业桥梁</h1><p data-t="subtitle">通过本地示例职位探索中韩职业方向，按个人条件筛选并查看参考匹配度。</p><div class="cb-hero-actions"><a href="#jobs" class="cb-btn cb-btn-primary" data-cb="hero.ctaJobs">채용정보 바로가기</a><a href="#magazine" class="cb-btn cb-btn-ghost" data-cb="hero.ctaMag">매거진 보기</a></div></div><div class="cb-dots" id="cbDots"></div><div class="cb-controls"><button id="cbPlay" class="cb-dotbtn" type="button" aria-label="play/pause">⏸</button></div></div></header><main class="wrap"><div class="cb-view active" data-view="magazine" id="viewMagazine">
+<section class="cb-section" id="cbMagazine">
+  <div class="cb-section-head cb-head-row">
+    <div><h2 data-cb="mag.title">CareerBridge 매거진</h2><p data-cb="mag.sub">취업 정보와 실제 경험을 공유하는 디지털 콘텐츠</p></div>
+  </div>
+  <div class="cb-post-grid" id="cbPostGrid"></div>
+</section>
+
+<!-- 영상 (매거진에 통합) -->
+<section class="cb-section" id="cbMagVideos">
+  <div class="cb-section-head"><h2 data-cb="vid.title">인기 숏폼 · 인터뷰 영상</h2><p data-cb="vid.sub">30~60초 세로형 콘텐츠</p></div>
+  <div class="cb-video-grid" id="cbVideoGrid"></div>
+</section>
+
+<!-- 카드뉴스 -->
+<section class="cb-section" id="cbNews">
+  <div class="cb-section-head"><h2 data-cb="news.title">한·중 취업 정보 카드뉴스</h2><p data-cb="news.sub">채용 문화와 준비 체크리스트</p></div>
+  <div class="cb-news-grid" id="cbNewsGrid"></div>
+</section>
+</div><!-- /viewMagazine -->
+
+<div class="cb-view" data-view="jobs" id="viewJobs">
+<div class="layout" id="cbJobs"><aside class="panel filters"><h2 data-t="filters">筛选与匹配条件</h2><div id="form"></div><div id="error" class="error" role="alert"></div><button id="reset" class="secondary wide" data-t="reset">重置筛选</button><p id="storageWarning" class="foot" hidden></p></aside><section class="panel results"><h2 data-t="jobs">示例职位</h2><div class="meta"><span id="count" aria-live="polite"></span><span id="sort"></span></div><div id="realSearch"></div><div id="cards" class="cards"></div><div id="noResults"></div><button id="more" class="primary more" data-t="more" hidden>加载更多</button></section></div><p class="foot" data-t="footer">本地数据可离线使用。第三方搜索结果可能变化、需要登录或受网络限制；点击链接不保证存在职位。</p></div>
+
+<div class="cb-view" data-view="resume" id="viewResume"><div class="assist-host"></div></div>
+<div class="cb-view" data-view="interview" id="viewInterview"><div class="assist-host"></div></div>
+<div class="cb-view" data-view="analysis" id="viewAnalysis"><div class="assist-host"></div></div>
+</main>
+
+<div id="cbPopupBackdrop" class="cb-popup-backdrop">
+  <div class="cb-popup" role="dialog" aria-modal="true">
+    <div class="cb-popup-head"><h3 id="cbPopupTitle"></h3><button id="cbPopupClose" class="cb-mini" type="button" aria-label="close">✕</button></div>
+    <div id="cbPopupBody" class="cb-popup-body"></div>
+  </div>
+</div>
+<div id="overlay" class="overlay" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><div class="dialoghead"><h2 id="dialogTitle"></h2><button id="close" class="secondary" type="button" data-t="close">关闭 ×</button></div><div id="dialogBody" class="dialogbody"></div></section></div><script>
+'use strict';
+const JOBS=[{"id":"CN-01-01","country":"CN","city":"北京","category":"it","subcategory":"frontend","title":{"zh":"前端开发","ko":"프론트엔드 개발"},"company":{"zh":"腾讯","ko":"腾讯"},"type":"intern","currency":"CNY","period":"month","min":4500,"max":6525,"monthlyMin":4500,"monthlyMax":6525,"degree":"none","majors":["cs"],"majorGroups":["stem"],"student":true,"languages":[{"code":"zh","level":2},{"code":"en","level":1}],"years":0,"duties":{"zh":"协助开展前端开发相关任务，整理项目资料并与团队沟通。","ko":"프론트엔드 개발 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"前端开发","ko":"프론트엔드 개발"},"sample":true},{"id":"CN-01-02","country":"CN","city":"上海","category":"it","subcategory":"backend","title":{"zh":"后端开发","ko":"백엔드 개발"},"company":{"zh":"阿里巴巴","ko":"阿里巴巴"},"type":"full","currency":"CNY","period":"year","min":62400,"max":90480,"monthlyMin":5200.0,"monthlyMax":7540.0,"degree":"associate","majors":["cs"],"majorGroups":["stem"],"student":false,"languages":[{"code":"zh","level":2}],"years":0,"duties":{"zh":"协助开展后端开发相关任务，整理项目资料并与团队沟通。","ko":"백엔드 개발 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"后端开发","ko":"백엔드 개발"},"sample":true},{"id":"CN-01-03","country":"CN","city":"深圳","category":"it","subcategory":"data","title":{"zh":"数据分析","ko":"데이터 분석"},"company":{"zh":"字节跳动","ko":"字节跳动"},"type":"part","currency":"CNY","period":"negotiable","min":null,"max":null,"monthlyMin":null,"monthlyMax":null,"degree":"bachelor","majors":["cs"],"majorGroups":["stem"],"student":true,"languages":[{"code":"zh","level":2}],"years":1,"duties":{"zh":"协助开展数据分析相关任务，整理项目资料并与团队沟通。","ko":"데이터 분석 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"数据分析","ko":"데이터 분석"},"sample":true},{"id":"CN-01-04","country":"CN","city":"广州","category":"it","subcategory":"qa","title":{"zh":"软件测试","ko":"소프트웨어 QA"},"company":{"zh":"小米集团","ko":"小米集团"},"type":"intern","currency":"CNY","period":"month","min":6600,"max":9570,"monthlyMin":6600,"monthlyMax":9570,"degree":"none","majors":["cs"],"majorGroups":["stem"],"student":true,"languages":[{"code":"zh","level":2},{"code":"en","level":1}],"years":2,"duties":{"zh":"协助开展软件测试相关任务，整理项目资料并与团队沟通。","ko":"소프트웨어 QA 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"软件测试","ko":"소프트웨어 QA"},"sample":true},{"id":"CN-01-05","country":"CN","city":"杭州","category":"it","subcategory":"mobile","title":{"zh":"移动应用开发","ko":"모바일 앱 개발"},"company":{"zh":"华为","ko":"华为"},"type":"full","currency":"CNY","period":"month","min":7300,"max":10585,"monthlyMin":7300,"monthlyMax":10585,"degree":"associate","majors":["cs"],"majorGroups":["stem"],"student":true,"languages":[{"code":"zh","level":2}],"years":0,"duties":{"zh":"协助开展移动应用开发相关任务，整理项目资料并与团队沟通。","ko":"모바일 앱 개발 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"移动应用开发","ko":"모바일 앱 개발"},"sample":true},{"id":"CN-02-01","country":"CN","city":"上海","category":"trade","subcategory":"tradeassistant","title":{"zh":"贸易助理","ko":"무역 사무원"},"company":{"zh":"联想","ko":"联想"},"type":"intern","currency":"CNY","period":"month","min":5000,"max":7250,"monthlyMin":5000,"monthlyMax":7250,"degree":"none","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"zh","level":2},{"code":"en","level":1}],"years":0,"duties":{"zh":"协助开展贸易助理相关任务，整理项目资料并与团队沟通。","ko":"무역 사무원 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"贸易助理","ko":"무역 사무원"},"sample":true},{"id":"CN-02-02","country":"CN","city":"深圳","category":"trade","subcategory":"ecommerce","title":{"zh":"跨境电商运营","ko":"크로스보더 이커머스 운영"},"company":{"zh":"美团","ko":"美团"},"type":"full","currency":"CNY","period":"year","min":68400,"max":99180,"monthlyMin":5700.0,"monthlyMax":8265.0,"degree":"associate","majors":["business"],"majorGroups":["commerce"],"student":false,"languages":[{"code":"zh","level":2}],"years":0,"duties":{"zh":"协助开展跨境电商运营相关任务，整理项目资料并与团队沟通。","ko":"크로스보더 이커머스 운영 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"跨境电商运营","ko":"크로스보더 이커머스 운영"},"sample":true},{"id":"CN-02-03","country":"CN","city":"广州","category":"trade","subcategory":"sales","title":{"zh":"海外销售","ko":"해외 영업"},"company":{"zh":"京东","ko":"京东"},"type":"part","currency":"CNY","period":"negotiable","min":null,"max":null,"monthlyMin":null,"monthlyMax":null,"degree":"bachelor","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"zh","level":2}],"years":1,"duties":{"zh":"协助开展海外销售相关任务，整理项目资料并与团队沟通。","ko":"해외 영업 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"海外销售","ko":"해외 영업"},"sample":true},{"id":"CN-02-04","country":"CN","city":"杭州","category":"trade","subcategory":"logistics","title":{"zh":"物流协调","ko":"물류 코디네이터"},"company":{"zh":"网易","ko":"网易"},"type":"intern","currency":"CNY","period":"month","min":7100,"max":10295,"monthlyMin":7100,"monthlyMax":10295,"degree":"none","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"zh","level":2},{"code":"en","level":1}],"years":2,"duties":{"zh":"协助开展物流协调相关任务，整理项目资料并与团队沟通。","ko":"물류 코디네이터 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"物流协调","ko":"물류 코디네이터"},"sample":true},{"id":"CN-02-05","country":"CN","city":"北京","category":"trade","subcategory":"purchase","title":{"zh":"采购助理","ko":"구매 사무원"},"company":{"zh":"海尔集团","ko":"海尔集团"},"type":"full","currency":"CNY","period":"month","min":7800,"max":11310,"monthlyMin":7800,"monthlyMax":11310,"degree":"associate","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"zh","level":2}],"years":0,"duties":{"zh":"协助开展采购助理相关任务，整理项目资料并与团队沟通。","ko":"구매 사무원 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"采购助理","ko":"구매 사무원"},"sample":true},{"id":"CN-03-01","country":"CN","city":"深圳","category":"marketing","subcategory":"digital","title":{"zh":"数字营销","ko":"디지털 마케팅"},"company":{"zh":"科大讯飞","ko":"科大讯飞"},"type":"intern","currency":"CNY","period":"month","min":5500,"max":7975,"monthlyMin":5500,"monthlyMax":7975,"degree":"none","majors":["marketing"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"zh","level":2},{"code":"en","level":1}],"years":0,"duties":{"zh":"协助开展数字营销相关任务，整理项目资料并与团队沟通。","ko":"디지털 마케팅 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"数字营销","ko":"디지털 마케팅"},"sample":true},{"id":"CN-03-02","country":"CN","city":"广州","category":"marketing","subcategory":"social","title":{"zh":"社交媒体运营","ko":"SNS 운영"},"company":{"zh":"携程集团","ko":"携程集团"},"type":"full","currency":"CNY","period":"year","min":74400,"max":107880,"monthlyMin":6200.0,"monthlyMax":8990.0,"degree":"associate","majors":["marketing"],"majorGroups":["commerce"],"student":false,"languages":[{"code":"zh","level":2}],"years":0,"duties":{"zh":"协助开展社交媒体运营相关任务，整理项目资料并与团队沟通。","ko":"SNS 운영 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"社交媒体运营","ko":"SNS 운영"},"sample":true},{"id":"CN-03-03","country":"CN","city":"杭州","category":"marketing","subcategory":"brand","title":{"zh":"品牌策划","ko":"브랜드 기획"},"company":{"zh":"顺丰控股","ko":"顺丰控股"},"type":"part","currency":"CNY","period":"negotiable","min":null,"max":null,"monthlyMin":null,"monthlyMax":null,"degree":"bachelor","majors":["marketing"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"zh","level":2}],"years":1,"duties":{"zh":"协助开展品牌策划相关任务，整理项目资料并与团队沟通。","ko":"브랜드 기획 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"品牌策划","ko":"브랜드 기획"},"sample":true},{"id":"CN-03-04","country":"CN","city":"北京","category":"marketing","subcategory":"research","title":{"zh":"市场调研","ko":"시장 조사"},"company":{"zh":"比亚迪","ko":"比亚迪"},"type":"intern","currency":"CNY","period":"month","min":7600,"max":11020,"monthlyMin":7600,"monthlyMax":11020,"degree":"none","majors":["marketing"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"zh","level":2},{"code":"en","level":1}],"years":2,"duties":{"zh":"协助开展市场调研相关任务，整理项目资料并与团队沟通。","ko":"시장 조사 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"市场调研","ko":"시장 조사"},"sample":true},{"id":"CN-03-05","country":"CN","city":"上海","category":"marketing","subcategory":"content","title":{"zh":"内容营销","ko":"콘텐츠 마케팅"},"company":{"zh":"小红书","ko":"小红书"},"type":"full","currency":"CNY","period":"month","min":8300,"max":12035,"monthlyMin":8300,"monthlyMax":12035,"degree":"associate","majors":["marketing"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"zh","level":2}],"years":0,"duties":{"zh":"协助开展内容营销相关任务，整理项目资料并与团队沟通。","ko":"콘텐츠 마케팅 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"内容营销","ko":"콘텐츠 마케팅"},"sample":true},{"id":"CN-04-01","country":"CN","city":"广州","category":"design","subcategory":"ui","title":{"zh":"UI设计","ko":"UI 디자인"},"company":{"zh":"安克创新","ko":"安克创新"},"type":"intern","currency":"CNY","period":"month","min":6000,"max":8700,"monthlyMin":6000,"monthlyMax":8700,"degree":"none","majors":["design"],"majorGroups":["creative"],"student":true,"languages":[{"code":"zh","level":2},{"code":"en","level":1}],"years":0,"duties":{"zh":"协助开展UI设计相关任务，整理项目资料并与团队沟通。","ko":"UI 디자인 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"UI设计","ko":"UI 디자인"},"sample":true},{"id":"CN-04-02","country":"CN","city":"杭州","category":"design","subcategory":"ux","title":{"zh":"UX研究","ko":"UX 리서치"},"company":{"zh":"大疆创新","ko":"大疆创新"},"type":"full","currency":"CNY","period":"year","min":80400,"max":116580,"monthlyMin":6700.0,"monthlyMax":9715.0,"degree":"associate","majors":["design"],"majorGroups":["creative"],"student":false,"languages":[{"code":"zh","level":2}],"years":0,"duties":{"zh":"协助开展UX研究相关任务，整理项目资料并与团队沟通。","ko":"UX 리서치 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"UX研究","ko":"UX 리서치"},"sample":true},{"id":"CN-04-03","country":"CN","city":"北京","category":"design","subcategory":"graphic","title":{"zh":"平面设计","ko":"그래픽 디자인"},"company":{"zh":"金山办公","ko":"金山办公"},"type":"part","currency":"CNY","period":"negotiable","min":null,"max":null,"monthlyMin":null,"monthlyMax":null,"degree":"bachelor","majors":["design"],"majorGroups":["creative"],"student":true,"languages":[{"code":"zh","level":2}],"years":1,"duties":{"zh":"协助开展平面设计相关任务，整理项目资料并与团队沟通。","ko":"그래픽 디자인 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"平面设计","ko":"그래픽 디자인"},"sample":true},{"id":"CN-04-04","country":"CN","city":"上海","category":"design","subcategory":"visual","title":{"zh":"视觉设计","ko":"비주얼 디자인"},"company":{"zh":"宁德时代","ko":"宁德时代"},"type":"intern","currency":"CNY","period":"month","min":8100,"max":11745,"monthlyMin":8100,"monthlyMax":11745,"degree":"none","majors":["design"],"majorGroups":["creative"],"student":true,"languages":[{"code":"zh","level":2},{"code":"en","level":1}],"years":2,"duties":{"zh":"协助开展视觉设计相关任务，整理项目资料并与团队沟通。","ko":"비주얼 디자인 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"视觉设计","ko":"비주얼 디자인"},"sample":true},{"id":"CN-04-05","country":"CN","city":"深圳","category":"design","subcategory":"product","title":{"zh":"产品设计","ko":"제품 디자인"},"company":{"zh":"哔哩哔哩","ko":"哔哩哔哩"},"type":"full","currency":"CNY","period":"month","min":8800,"max":12760,"monthlyMin":8800,"monthlyMax":12760,"degree":"associate","majors":["design"],"majorGroups":["creative"],"student":true,"languages":[{"code":"zh","level":2}],"years":0,"duties":{"zh":"协助开展产品设计相关任务，整理项目资料并与团队沟通。","ko":"제품 디자인 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"产品设计","ko":"제품 디자인"},"sample":true},{"id":"CN-05-01","country":"CN","city":"杭州","category":"education","subcategory":"chinese","title":{"zh":"中文助教","ko":"중국어 교육 보조"},"company":{"zh":"用友网络","ko":"用友网络"},"type":"intern","currency":"CNY","period":"month","min":6500,"max":9425,"monthlyMin":6500,"monthlyMax":9425,"degree":"none","majors":["languages"],"majorGroups":["humanities"],"student":true,"languages":[{"code":"zh","level":2},{"code":"en","level":1}],"years":0,"duties":{"zh":"协助开展中文助教相关任务，整理项目资料并与团队沟通。","ko":"중국어 교육 보조 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"中文助教","ko":"중국어 교육 보조"},"sample":true},{"id":"CN-05-02","country":"CN","city":"北京","category":"education","subcategory":"korean","title":{"zh":"韩语助教","ko":"한국어 교육 보조"},"company":{"zh":"三七互娱","ko":"三七互娱"},"type":"full","currency":"CNY","period":"year","min":86400,"max":125280,"monthlyMin":7200.0,"monthlyMax":10440.0,"degree":"associate","majors":["languages"],"majorGroups":["humanities"],"student":false,"languages":[{"code":"zh","level":2}],"years":0,"duties":{"zh":"协助开展韩语助教相关任务，整理项目资料并与团队沟通。","ko":"한국어 교육 보조 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"韩语助教","ko":"한국어 교육 보조"},"sample":true},{"id":"CN-05-03","country":"CN","city":"上海","category":"education","subcategory":"translation","title":{"zh":"双语翻译","ko":"한중 번역"},"company":{"zh":"吉比特","ko":"吉比特"},"type":"part","currency":"CNY","period":"negotiable","min":null,"max":null,"monthlyMin":null,"monthlyMax":null,"degree":"bachelor","majors":["languages"],"majorGroups":["humanities"],"student":true,"languages":[{"code":"zh","level":2}],"years":1,"duties":{"zh":"协助开展双语翻译相关任务，整理项目资料并与团队沟通。","ko":"한중 번역 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"双语翻译","ko":"한중 번역"},"sample":true},{"id":"CN-05-04","country":"CN","city":"深圳","category":"education","subcategory":"course","title":{"zh":"课程运营","ko":"교육 과정 운영"},"company":{"zh":"完美世界","ko":"完美世界"},"type":"intern","currency":"CNY","period":"month","min":8600,"max":12470,"monthlyMin":8600,"monthlyMax":12470,"degree":"none","majors":["languages"],"majorGroups":["humanities"],"student":true,"languages":[{"code":"zh","level":2},{"code":"en","level":1}],"years":2,"duties":{"zh":"协助开展课程运营相关任务，整理项目资料并与团队沟通。","ko":"교육 과정 운영 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"课程运营","ko":"교육 과정 운영"},"sample":true},{"id":"CN-05-05","country":"CN","city":"广州","category":"education","subcategory":"editor","title":{"zh":"语言内容编辑","ko":"어학 콘텐츠 편집"},"company":{"zh":"中兴通讯","ko":"中兴通讯"},"type":"full","currency":"CNY","period":"month","min":9300,"max":13485,"monthlyMin":9300,"monthlyMax":13485,"degree":"associate","majors":["languages"],"majorGroups":["humanities"],"student":true,"languages":[{"code":"zh","level":2}],"years":0,"duties":{"zh":"协助开展语言内容编辑相关任务，整理项目资料并与团队沟通。","ko":"어학 콘텐츠 편집 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"语言内容编辑","ko":"어학 콘텐츠 편집"},"sample":true},{"id":"CN-06-01","country":"CN","city":"北京","category":"admin","subcategory":"admin","title":{"zh":"行政助理","ko":"행정 사무원"},"company":{"zh":"广联达","ko":"广联达"},"type":"intern","currency":"CNY","period":"month","min":7000,"max":10150,"monthlyMin":7000,"monthlyMax":10150,"degree":"none","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"zh","level":2},{"code":"en","level":1}],"years":0,"duties":{"zh":"协助开展行政助理相关任务，整理项目资料并与团队沟通。","ko":"행정 사무원 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"行政助理","ko":"행정 사무원"},"sample":true},{"id":"CN-06-02","country":"CN","city":"上海","category":"admin","subcategory":"hr","title":{"zh":"人力资源助理","ko":"인사 사무원"},"company":{"zh":"贝壳","ko":"贝壳"},"type":"full","currency":"CNY","period":"year","min":92400,"max":133980,"monthlyMin":7700.0,"monthlyMax":11165.0,"degree":"associate","majors":["business"],"majorGroups":["commerce"],"student":false,"languages":[{"code":"zh","level":2}],"years":0,"duties":{"zh":"协助开展人力资源助理相关任务，整理项目资料并与团队沟通。","ko":"인사 사무원 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"人力资源助理","ko":"인사 사무원"},"sample":true},{"id":"CN-06-03","country":"CN","city":"深圳","category":"admin","subcategory":"support","title":{"zh":"客户支持","ko":"고객 지원"},"company":{"zh":"得物","ko":"得物"},"type":"part","currency":"CNY","period":"negotiable","min":null,"max":null,"monthlyMin":null,"monthlyMax":null,"degree":"bachelor","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"zh","level":2}],"years":1,"duties":{"zh":"协助开展客户支持相关任务，整理项目资料并与团队沟通。","ko":"고객 지원 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"客户支持","ko":"고객 지원"},"sample":true},{"id":"CN-06-04","country":"CN","city":"广州","category":"admin","subcategory":"coord","title":{"zh":"商务协调","ko":"비즈니스 코디네이터"},"company":{"zh":"爱奇艺","ko":"爱奇艺"},"type":"intern","currency":"CNY","period":"month","min":9100,"max":13195,"monthlyMin":9100,"monthlyMax":13195,"degree":"none","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"zh","level":2},{"code":"en","level":1}],"years":2,"duties":{"zh":"协助开展商务协调相关任务，整理项目资料并与团队沟通。","ko":"비즈니스 코디네이터 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"商务协调","ko":"비즈니스 코디네이터"},"sample":true},{"id":"CN-06-05","country":"CN","city":"杭州","category":"admin","subcategory":"project","title":{"zh":"项目助理","ko":"프로젝트 어시스턴트"},"company":{"zh":"唯品会","ko":"唯品会"},"type":"full","currency":"CNY","period":"month","min":9800,"max":14210,"monthlyMin":9800,"monthlyMax":14210,"degree":"associate","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"zh","level":2}],"years":0,"duties":{"zh":"协助开展项目助理相关任务，整理项目资料并与团队沟通。","ko":"프로젝트 어시스턴트 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"项目助理","ko":"프로젝트 어시스턴트"},"sample":true},{"id":"KR-01-01","country":"KR","city":"首尔","category":"it","subcategory":"frontend","title":{"zh":"前端开发","ko":"프론트엔드 개발"},"company":{"zh":"삼성전자","ko":"삼성전자"},"type":"intern","currency":"KRW","period":"month","min":2100000,"max":3045000,"monthlyMin":2100000,"monthlyMax":3045000,"degree":"none","majors":["cs"],"majorGroups":["stem"],"student":true,"languages":[{"code":"ko","level":2},{"code":"en","level":1}],"years":0,"duties":{"zh":"协助开展前端开发相关任务，整理项目资料并与团队沟通。","ko":"프론트엔드 개발 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"前端开发","ko":"프론트엔드 개발"},"sample":true},{"id":"KR-01-02","country":"KR","city":"釜山","category":"it","subcategory":"backend","title":{"zh":"后端开发","ko":"백엔드 개발"},"company":{"zh":"LG전자","ko":"LG전자"},"type":"full","currency":"KRW","period":"year","min":27360000,"max":39672000,"monthlyMin":2280000.0,"monthlyMax":3306000.0,"degree":"associate","majors":["cs"],"majorGroups":["stem"],"student":false,"languages":[{"code":"ko","level":2}],"years":0,"duties":{"zh":"协助开展后端开发相关任务，整理项目资料并与团队沟通。","ko":"백엔드 개발 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"后端开发","ko":"백엔드 개발"},"sample":true},{"id":"KR-01-03","country":"KR","city":"仁川","category":"it","subcategory":"data","title":{"zh":"数据分析","ko":"데이터 분석"},"company":{"zh":"현대자동차","ko":"현대자동차"},"type":"part","currency":"KRW","period":"negotiable","min":null,"max":null,"monthlyMin":null,"monthlyMax":null,"degree":"bachelor","majors":["cs"],"majorGroups":["stem"],"student":true,"languages":[{"code":"ko","level":2}],"years":1,"duties":{"zh":"协助开展数据分析相关任务，整理项目资料并与团队沟通。","ko":"데이터 분석 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"数据分析","ko":"데이터 분석"},"sample":true},{"id":"KR-01-04","country":"KR","city":"大田","category":"it","subcategory":"qa","title":{"zh":"软件测试","ko":"소프트웨어 QA"},"company":{"zh":"NAVER","ko":"NAVER"},"type":"intern","currency":"KRW","period":"month","min":2640000,"max":3828000,"monthlyMin":2640000,"monthlyMax":3828000,"degree":"none","majors":["cs"],"majorGroups":["stem"],"student":true,"languages":[{"code":"ko","level":2},{"code":"en","level":1}],"years":2,"duties":{"zh":"协助开展软件测试相关任务，整理项目资料并与团队沟通。","ko":"소프트웨어 QA 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"软件测试","ko":"소프트웨어 QA"},"sample":true},{"id":"KR-01-05","country":"KR","city":"水原","category":"it","subcategory":"mobile","title":{"zh":"移动应用开发","ko":"모바일 앱 개발"},"company":{"zh":"카카오","ko":"카카오"},"type":"full","currency":"KRW","period":"month","min":2820000,"max":4089000,"monthlyMin":2820000,"monthlyMax":4089000,"degree":"associate","majors":["cs"],"majorGroups":["stem"],"student":true,"languages":[{"code":"ko","level":2}],"years":0,"duties":{"zh":"协助开展移动应用开发相关任务，整理项目资料并与团队沟通。","ko":"모바일 앱 개발 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"移动应用开发","ko":"모바일 앱 개발"},"sample":true},{"id":"KR-02-01","country":"KR","city":"釜山","category":"trade","subcategory":"tradeassistant","title":{"zh":"贸易助理","ko":"무역 사무원"},"company":{"zh":"SK하이닉스","ko":"SK하이닉스"},"type":"intern","currency":"KRW","period":"month","min":2190000,"max":3175500,"monthlyMin":2190000,"monthlyMax":3175500,"degree":"none","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"ko","level":2},{"code":"en","level":1}],"years":0,"duties":{"zh":"协助开展贸易助理相关任务，整理项目资料并与团队沟通。","ko":"무역 사무원 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"贸易助理","ko":"무역 사무원"},"sample":true},{"id":"KR-02-02","country":"KR","city":"仁川","category":"trade","subcategory":"ecommerce","title":{"zh":"跨境电商运营","ko":"크로스보더 이커머스 운영"},"company":{"zh":"쿠팡","ko":"쿠팡"},"type":"full","currency":"KRW","period":"year","min":28440000,"max":41238000,"monthlyMin":2370000.0,"monthlyMax":3436500.0,"degree":"associate","majors":["business"],"majorGroups":["commerce"],"student":false,"languages":[{"code":"ko","level":2}],"years":0,"duties":{"zh":"协助开展跨境电商运营相关任务，整理项目资料并与团队沟通。","ko":"크로스보더 이커머스 운영 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"跨境电商运营","ko":"크로스보더 이커머스 운영"},"sample":true},{"id":"KR-02-03","country":"KR","city":"大田","category":"trade","subcategory":"sales","title":{"zh":"海外销售","ko":"해외 영업"},"company":{"zh":"CJ ENM","ko":"CJ ENM"},"type":"part","currency":"KRW","period":"negotiable","min":null,"max":null,"monthlyMin":null,"monthlyMax":null,"degree":"bachelor","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"ko","level":2}],"years":1,"duties":{"zh":"协助开展海外销售相关任务，整理项目资料并与团队沟通。","ko":"해외 영업 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"海外销售","ko":"해외 영업"},"sample":true},{"id":"KR-02-04","country":"KR","city":"水原","category":"trade","subcategory":"logistics","title":{"zh":"物流协调","ko":"물류 코디네이터"},"company":{"zh":"KT","ko":"KT"},"type":"intern","currency":"KRW","period":"month","min":2730000,"max":3958500,"monthlyMin":2730000,"monthlyMax":3958500,"degree":"none","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"ko","level":2},{"code":"en","level":1}],"years":2,"duties":{"zh":"协助开展物流协调相关任务，整理项目资料并与团队沟通。","ko":"물류 코디네이터 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"物流协调","ko":"물류 코디네이터"},"sample":true},{"id":"KR-02-05","country":"KR","city":"首尔","category":"trade","subcategory":"purchase","title":{"zh":"采购助理","ko":"구매 사무원"},"company":{"zh":"포스코","ko":"포스코"},"type":"full","currency":"KRW","period":"month","min":2910000,"max":4219500,"monthlyMin":2910000,"monthlyMax":4219500,"degree":"associate","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"ko","level":2}],"years":0,"duties":{"zh":"协助开展采购助理相关任务，整理项目资料并与团队沟通。","ko":"구매 사무원 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"采购助理","ko":"구매 사무원"},"sample":true},{"id":"KR-03-01","country":"KR","city":"仁川","category":"marketing","subcategory":"digital","title":{"zh":"数字营销","ko":"디지털 마케팅"},"company":{"zh":"넥슨","ko":"넥슨"},"type":"intern","currency":"KRW","period":"month","min":2280000,"max":3306000,"monthlyMin":2280000,"monthlyMax":3306000,"degree":"none","majors":["marketing"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"ko","level":2},{"code":"en","level":1}],"years":0,"duties":{"zh":"协助开展数字营销相关任务，整理项目资料并与团队沟通。","ko":"디지털 마케팅 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"数字营销","ko":"디지털 마케팅"},"sample":true},{"id":"KR-03-02","country":"KR","city":"大田","category":"marketing","subcategory":"social","title":{"zh":"社交媒体运营","ko":"SNS 운영"},"company":{"zh":"크래프톤","ko":"크래프톤"},"type":"full","currency":"KRW","period":"year","min":29520000,"max":42804000,"monthlyMin":2460000.0,"monthlyMax":3567000.0,"degree":"associate","majors":["marketing"],"majorGroups":["commerce"],"student":false,"languages":[{"code":"ko","level":2}],"years":0,"duties":{"zh":"协助开展社交媒体运营相关任务，整理项目资料并与团队沟通。","ko":"SNS 운영 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"社交媒体运营","ko":"SNS 운영"},"sample":true},{"id":"KR-03-03","country":"KR","city":"水原","category":"marketing","subcategory":"brand","title":{"zh":"品牌策划","ko":"브랜드 기획"},"company":{"zh":"배달의민족","ko":"배달의민족"},"type":"part","currency":"KRW","period":"negotiable","min":null,"max":null,"monthlyMin":null,"monthlyMax":null,"degree":"bachelor","majors":["marketing"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"ko","level":2}],"years":1,"duties":{"zh":"协助开展品牌策划相关任务，整理项目资料并与团队沟通。","ko":"브랜드 기획 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"品牌策划","ko":"브랜드 기획"},"sample":true},{"id":"KR-03-04","country":"KR","city":"首尔","category":"marketing","subcategory":"research","title":{"zh":"市场调研","ko":"시장 조사"},"company":{"zh":"토스","ko":"토스"},"type":"intern","currency":"KRW","period":"month","min":2820000,"max":4089000,"monthlyMin":2820000,"monthlyMax":4089000,"degree":"none","majors":["marketing"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"ko","level":2},{"code":"en","level":1}],"years":2,"duties":{"zh":"协助开展市场调研相关任务，整理项目资料并与团队沟通。","ko":"시장 조사 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"市场调研","ko":"시장 조사"},"sample":true},{"id":"KR-03-05","country":"KR","city":"釜山","category":"marketing","subcategory":"content","title":{"zh":"内容营销","ko":"콘텐츠 마케팅"},"company":{"zh":"당근","ko":"당근"},"type":"full","currency":"KRW","period":"month","min":3000000,"max":4350000,"monthlyMin":3000000,"monthlyMax":4350000,"degree":"associate","majors":["marketing"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"ko","level":2}],"years":0,"duties":{"zh":"协助开展内容营销相关任务，整理项目资料并与团队沟通。","ko":"콘텐츠 마케팅 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"内容营销","ko":"콘텐츠 마케팅"},"sample":true},{"id":"KR-04-01","country":"KR","city":"大田","category":"design","subcategory":"ui","title":{"zh":"UI设计","ko":"UI 디자인"},"company":{"zh":"무신사","ko":"무신사"},"type":"intern","currency":"KRW","period":"month","min":2370000,"max":3436500,"monthlyMin":2370000,"monthlyMax":3436500,"degree":"none","majors":["design"],"majorGroups":["creative"],"student":true,"languages":[{"code":"ko","level":2},{"code":"en","level":1}],"years":0,"duties":{"zh":"协助开展UI设计相关任务，整理项目资料并与团队沟通。","ko":"UI 디자인 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"UI设计","ko":"UI 디자인"},"sample":true},{"id":"KR-04-02","country":"KR","city":"水原","category":"design","subcategory":"ux","title":{"zh":"UX研究","ko":"UX 리서치"},"company":{"zh":"야놀자","ko":"야놀자"},"type":"full","currency":"KRW","period":"year","min":30600000,"max":44370000,"monthlyMin":2550000.0,"monthlyMax":3697500.0,"degree":"associate","majors":["design"],"majorGroups":["creative"],"student":false,"languages":[{"code":"ko","level":2}],"years":0,"duties":{"zh":"协助开展UX研究相关任务，整理项目资料并与团队沟通。","ko":"UX 리서치 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"UX研究","ko":"UX 리서치"},"sample":true},{"id":"KR-04-03","country":"KR","city":"首尔","category":"design","subcategory":"graphic","title":{"zh":"平面设计","ko":"그래픽 디자인"},"company":{"zh":"직방","ko":"직방"},"type":"part","currency":"KRW","period":"negotiable","min":null,"max":null,"monthlyMin":null,"monthlyMax":null,"degree":"bachelor","majors":["design"],"majorGroups":["creative"],"student":true,"languages":[{"code":"ko","level":2}],"years":1,"duties":{"zh":"协助开展平面设计相关任务，整理项目资料并与团队沟通。","ko":"그래픽 디자인 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"平面设计","ko":"그래픽 디자인"},"sample":true},{"id":"KR-04-04","country":"KR","city":"釜山","category":"design","subcategory":"visual","title":{"zh":"视觉设计","ko":"비주얼 디자인"},"company":{"zh":"리디","ko":"리디"},"type":"intern","currency":"KRW","period":"month","min":2910000,"max":4219500,"monthlyMin":2910000,"monthlyMax":4219500,"degree":"none","majors":["design"],"majorGroups":["creative"],"student":true,"languages":[{"code":"ko","level":2},{"code":"en","level":1}],"years":2,"duties":{"zh":"协助开展视觉设计相关任务，整理项目资料并与团队沟通。","ko":"비주얼 디자인 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"视觉设计","ko":"비주얼 디자인"},"sample":true},{"id":"KR-04-05","country":"KR","city":"仁川","category":"design","subcategory":"product","title":{"zh":"产品设计","ko":"제품 디자인"},"company":{"zh":"오늘의집","ko":"오늘의집"},"type":"full","currency":"KRW","period":"month","min":3090000,"max":4480500,"monthlyMin":3090000,"monthlyMax":4480500,"degree":"associate","majors":["design"],"majorGroups":["creative"],"student":true,"languages":[{"code":"ko","level":2}],"years":0,"duties":{"zh":"协助开展产品设计相关任务，整理项目资料并与团队沟通。","ko":"제품 디자인 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"产品设计","ko":"제품 디자인"},"sample":true},{"id":"KR-05-01","country":"KR","city":"水原","category":"education","subcategory":"chinese","title":{"zh":"中文助教","ko":"중국어 교육 보조"},"company":{"zh":"쏘카","ko":"쏘카"},"type":"intern","currency":"KRW","period":"month","min":2460000,"max":3567000,"monthlyMin":2460000,"monthlyMax":3567000,"degree":"none","majors":["languages"],"majorGroups":["humanities"],"student":true,"languages":[{"code":"ko","level":2},{"code":"en","level":1}],"years":0,"duties":{"zh":"协助开展中文助教相关任务，整理项目资料并与团队沟通。","ko":"중국어 교육 보조 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"中文助教","ko":"중국어 교육 보조"},"sample":true},{"id":"KR-05-02","country":"KR","city":"首尔","category":"education","subcategory":"korean","title":{"zh":"韩语助教","ko":"한국어 교육 보조"},"company":{"zh":"마켓컬리","ko":"마켓컬리"},"type":"full","currency":"KRW","period":"year","min":31680000,"max":45936000,"monthlyMin":2640000.0,"monthlyMax":3828000.0,"degree":"associate","majors":["languages"],"majorGroups":["humanities"],"student":false,"languages":[{"code":"ko","level":2}],"years":0,"duties":{"zh":"协助开展韩语助教相关任务，整理项目资料并与团队沟通。","ko":"한국어 교육 보조 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"韩语助教","ko":"한국어 교육 보조"},"sample":true},{"id":"KR-05-03","country":"KR","city":"釜山","category":"education","subcategory":"translation","title":{"zh":"双语翻译","ko":"한중 번역"},"company":{"zh":"두나무","ko":"두나무"},"type":"part","currency":"KRW","period":"negotiable","min":null,"max":null,"monthlyMin":null,"monthlyMax":null,"degree":"bachelor","majors":["languages"],"majorGroups":["humanities"],"student":true,"languages":[{"code":"ko","level":2}],"years":1,"duties":{"zh":"协助开展双语翻译相关任务，整理项目资料并与团队沟通。","ko":"한중 번역 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"双语翻译","ko":"한중 번역"},"sample":true},{"id":"KR-05-04","country":"KR","city":"仁川","category":"education","subcategory":"course","title":{"zh":"课程运营","ko":"교육 과정 운영"},"company":{"zh":"에이블리","ko":"에이블리"},"type":"intern","currency":"KRW","period":"month","min":3000000,"max":4350000,"monthlyMin":3000000,"monthlyMax":4350000,"degree":"none","majors":["languages"],"majorGroups":["humanities"],"student":true,"languages":[{"code":"ko","level":2},{"code":"en","level":1}],"years":2,"duties":{"zh":"协助开展课程运营相关任务，整理项目资料并与团队沟通。","ko":"교육 과정 운영 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"课程运营","ko":"교육 과정 운영"},"sample":true},{"id":"KR-05-05","country":"KR","city":"大田","category":"education","subcategory":"editor","title":{"zh":"语言内容编辑","ko":"어학 콘텐츠 편집"},"company":{"zh":"카카오뱅크","ko":"카카오뱅크"},"type":"full","currency":"KRW","period":"month","min":3180000,"max":4611000,"monthlyMin":3180000,"monthlyMax":4611000,"degree":"associate","majors":["languages"],"majorGroups":["humanities"],"student":true,"languages":[{"code":"ko","level":2}],"years":0,"duties":{"zh":"协助开展语言内容编辑相关任务，整理项目资料并与团队沟通。","ko":"어학 콘텐츠 편집 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"语言内容编辑","ko":"어학 콘텐츠 편집"},"sample":true},{"id":"KR-06-01","country":"KR","city":"首尔","category":"admin","subcategory":"admin","title":{"zh":"行政助理","ko":"행정 사무원"},"company":{"zh":"한화시스템","ko":"한화시스템"},"type":"intern","currency":"KRW","period":"month","min":2550000,"max":3697500,"monthlyMin":2550000,"monthlyMax":3697500,"degree":"none","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"ko","level":2},{"code":"en","level":1}],"years":0,"duties":{"zh":"协助开展行政助理相关任务，整理项目资料并与团队沟通。","ko":"행정 사무원 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"行政助理","ko":"행정 사무원"},"sample":true},{"id":"KR-06-02","country":"KR","city":"釜山","category":"admin","subcategory":"hr","title":{"zh":"人力资源助理","ko":"인사 사무원"},"company":{"zh":"셀트리온","ko":"셀트리온"},"type":"full","currency":"KRW","period":"year","min":32760000,"max":47502000,"monthlyMin":2730000.0,"monthlyMax":3958500.0,"degree":"associate","majors":["business"],"majorGroups":["commerce"],"student":false,"languages":[{"code":"ko","level":2}],"years":0,"duties":{"zh":"协助开展人力资源助理相关任务，整理项目资料并与团队沟通。","ko":"인사 사무원 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"人力资源助理","ko":"인사 사무원"},"sample":true},{"id":"KR-06-03","country":"KR","city":"仁川","category":"admin","subcategory":"support","title":{"zh":"客户支持","ko":"고객 지원"},"company":{"zh":"아모레퍼시픽","ko":"아모레퍼시픽"},"type":"part","currency":"KRW","period":"negotiable","min":null,"max":null,"monthlyMin":null,"monthlyMax":null,"degree":"bachelor","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"ko","level":2}],"years":1,"duties":{"zh":"协助开展客户支持相关任务，整理项目资料并与团队沟通。","ko":"고객 지원 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"客户支持","ko":"고객 지원"},"sample":true},{"id":"KR-06-04","country":"KR","city":"大田","category":"admin","subcategory":"coord","title":{"zh":"商务协调","ko":"비즈니스 코디네이터"},"company":{"zh":"신세계","ko":"신세계"},"type":"intern","currency":"KRW","period":"month","min":3090000,"max":4480500,"monthlyMin":3090000,"monthlyMax":4480500,"degree":"none","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"ko","level":2},{"code":"en","level":1}],"years":2,"duties":{"zh":"协助开展商务协调相关任务，整理项目资料并与团队沟通。","ko":"비즈니스 코디네이터 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"商务协调","ko":"비즈니스 코디네이터"},"sample":true},{"id":"KR-06-05","country":"KR","city":"水原","category":"admin","subcategory":"project","title":{"zh":"项目助理","ko":"프로젝트 어시스턴트"},"company":{"zh":"현대모비스","ko":"현대모비스"},"type":"full","currency":"KRW","period":"month","min":3270000,"max":4741500,"monthlyMin":3270000,"monthlyMax":4741500,"degree":"associate","majors":["business"],"majorGroups":["commerce"],"student":true,"languages":[{"code":"ko","level":2}],"years":0,"duties":{"zh":"协助开展项目助理相关任务，整理项目资料并与团队沟通。","ko":"프로젝트 어시스턴트 관련 업무를 지원하고 프로젝트 자료를 정리하며 팀과 소통합니다."},"requirements":{"zh":"具备基础专业知识、沟通能力与认真负责的工作态度。","ko":"기초 직무 지식과 의사소통 능력, 책임감 있는 태도가 필요합니다."},"keyword":{"zh":"项目助理","ko":"프로젝트 어시스턴트"},"sample":true}];
+const CATEGORIES=[{"id":"it","name":{"zh":"IT与软件开发","ko":"IT·소프트웨어"},"subs":[{"id":"frontend","name":{"zh":"前端开发","ko":"프론트엔드 개발"}},{"id":"backend","name":{"zh":"后端开发","ko":"백엔드 개발"}},{"id":"data","name":{"zh":"数据分析","ko":"데이터 분석"}},{"id":"qa","name":{"zh":"软件测试","ko":"소프트웨어 QA"}},{"id":"mobile","name":{"zh":"移动应用开发","ko":"모바일 앱 개발"}}]},{"id":"trade","name":{"zh":"国际贸易","ko":"국제무역"},"subs":[{"id":"tradeassistant","name":{"zh":"贸易助理","ko":"무역 사무원"}},{"id":"ecommerce","name":{"zh":"跨境电商运营","ko":"크로스보더 이커머스 운영"}},{"id":"sales","name":{"zh":"海外销售","ko":"해외 영업"}},{"id":"logistics","name":{"zh":"物流协调","ko":"물류 코디네이터"}},{"id":"purchase","name":{"zh":"采购助理","ko":"구매 사무원"}}]},{"id":"marketing","name":{"zh":"市场营销","ko":"마케팅"},"subs":[{"id":"digital","name":{"zh":"数字营销","ko":"디지털 마케팅"}},{"id":"social","name":{"zh":"社交媒体运营","ko":"SNS 운영"}},{"id":"brand","name":{"zh":"品牌策划","ko":"브랜드 기획"}},{"id":"research","name":{"zh":"市场调研","ko":"시장 조사"}},{"id":"content","name":{"zh":"内容营销","ko":"콘텐츠 마케팅"}}]},{"id":"design","name":{"zh":"设计","ko":"디자인"},"subs":[{"id":"ui","name":{"zh":"UI设计","ko":"UI 디자인"}},{"id":"ux","name":{"zh":"UX研究","ko":"UX 리서치"}},{"id":"graphic","name":{"zh":"平面设计","ko":"그래픽 디자인"}},{"id":"visual","name":{"zh":"视觉设计","ko":"비주얼 디자인"}},{"id":"product","name":{"zh":"产品设计","ko":"제품 디자인"}}]},{"id":"education","name":{"zh":"教育与语言","ko":"교육·언어"},"subs":[{"id":"chinese","name":{"zh":"中文助教","ko":"중국어 교육 보조"}},{"id":"korean","name":{"zh":"韩语助教","ko":"한국어 교육 보조"}},{"id":"translation","name":{"zh":"双语翻译","ko":"한중 번역"}},{"id":"course","name":{"zh":"课程运营","ko":"교육 과정 운영"}},{"id":"editor","name":{"zh":"语言内容编辑","ko":"어학 콘텐츠 편집"}}]},{"id":"admin","name":{"zh":"行政与商务支持","ko":"행정·비즈니스 지원"},"subs":[{"id":"admin","name":{"zh":"行政助理","ko":"행정 사무원"}},{"id":"hr","name":{"zh":"人力资源助理","ko":"인사 사무원"}},{"id":"support","name":{"zh":"客户支持","ko":"고객 지원"}},{"id":"coord","name":{"zh":"商务协调","ko":"비즈니스 코디네이터"}},{"id":"project","name":{"zh":"项目助理","ko":"프로젝트 어시스턴트"}}]}];
+const MAJORS=[{"id":"cs","name":{"zh":"计算机科学","ko":"컴퓨터공학"},"group":"stem"},{"id":"engineering","name":{"zh":"工程学","ko":"공학"},"group":"stem"},{"id":"business","name":{"zh":"工商管理","ko":"경영학"},"group":"commerce"},{"id":"marketing","name":{"zh":"市场营销","ko":"마케팅학"},"group":"commerce"},{"id":"design","name":{"zh":"设计学","ko":"디자인학"},"group":"creative"},{"id":"arts","name":{"zh":"艺术学","ko":"예술학"},"group":"creative"},{"id":"languages","name":{"zh":"语言文学","ko":"어문학"},"group":"humanities"},{"id":"education","name":{"zh":"教育学","ko":"교육학"},"group":"humanities"},{"id":"management","name":{"zh":"公共管理","ko":"행정학"},"group":"commerce"}];
+const CITIES={"CN":[{"zh":"北京","ko":"베이징"},{"zh":"上海","ko":"상하이"},{"zh":"深圳","ko":"선전"},{"zh":"广州","ko":"광저우"},{"zh":"杭州","ko":"항저우"}],"KR":[{"zh":"首尔","ko":"서울"},{"zh":"釜山","ko":"부산"},{"zh":"仁川","ko":"인천"},{"zh":"大田","ko":"대전"},{"zh":"水原","ko":"수원"}]};
+const TXT={zh:{hero:'连接中韩两国的职业桥梁',subtitle:'通过本地示例职位探索中韩职业方向，按个人条件筛选并查看参考匹配度。',disclaimer:'所有职位均为虚构演示示例，不代表实时招聘；薪资仅供演示。匹配度是本地规则参考值，不是录用概率。',filters:'筛选与匹配条件',jobs:'示例职位',reset:'重置筛选',more:'加载更多',close:'关闭 ×',footer:'本地数据可离线使用。第三方搜索结果可能变化、需要登录或受网络限制；点击链接不保证存在职位。',country:'工作国家',city:'工作城市',category:'职业类别',sub:'细分职业方向',salary:'期望月薪范围',min:'最低',max:'最高',major:'大学专业',languages:'语言能力',degree:'学历',graduated:'已取得学历',studying:'在读学历',student:'目前在读',experience:'工作经验',years:'正式工作年限',intern:'有相关实习',project:'有相关校园项目',all:'不限',cn:'中国',kr:'韩国',sample:'示例职位',details:'查看详情',matched:'符合筛选',score:'参考匹配度',partial:'基于部分信息计算',sort:'按参考匹配度降序；同分按职位ID',fixed:'按固定职位ID顺序',empty:'没有完全符合筛选条件的示例职位。',near:'相近示例职位（不符合全部筛选）',mismatch:'不符合条件',invalid:'薪资必须是非负数字，且最低值不能高于最高值。',storage:'浏览器会话存储不可用：刷新后可能无法恢复筛选条件。',negotiable:'面议',month:'月',year:'年',full:'全职',internType:'实习',part:'兼职',degreeNone:'不限',associate:'专科',bachelor:'本科',master:'硕士',doctor:'博士',native:'母语',none:'未填写',basic:'初级',mid:'中级',high:'高级',company:'公司',job:'职位及类别',location:'工作地点',pay:'薪资及周期',education:'学历与专业',languageReq:'语言要求',experienceReq:'经验要求',duties:'岗位职责',requirements:'任职条件',type:'工作类型',why:'匹配度及原因',search:'查找真实职位（第三方搜索）',searchTip:'下面两个平台是相关职位搜索入口，不是该示例职位的申请链接。搜索结果由第三方决定。',realSearchTitle:'按你的筛选条件查看真实招聘',realSearchTip:'下面的链接按你选择的国家与职位类别，跳转到官方招聘平台的真实搜索结果页；本站不托管招聘信息，结果以平台为准。',realSearchPick:'请先在左侧选择目标国家与职位类别，再查看真实招聘入口。',reason:'各项规则参考匹配',noScore:'未填写可评分信息',notMatch:'不符合',currency:'币种',unlimited:'不限',salaryHint:'金额按所选国家币种比较；未选择国家时不能输入金额。',levelHint:'HSK 1–2 初级 / 3–4 中级 / 5–6 高级；TOPIK 1–2 / 3–4 / 5–6；CEFR A1–A2 / B1–B2 / C1–C2。仅为演示映射。',choose:'请选择',reqYears:'年',reasonPart:'部分匹配',reasonFull:'完全匹配',reasonZero:'不匹配',noReq:'无要求'},ko:{hero:'한중 양국을 잇는 직업 가교',subtitle:'로컬 예시 채용공고를 살펴보고 개인 조건에 따라 필터링하고 참고 매칭 점수를 확인하세요.',disclaimer:'모든 공고는 가상의 시연용 예시이며 실시간 채용이 아닙니다. 급여는 예시이며 매칭 점수는 합격 확률이 아닙니다.',filters:'검색 및 매칭 조건',jobs:'예시 채용공고',reset:'필터 초기화',more:'더 보기',close:'닫기 ×',footer:'로컬 데이터는 오프라인에서 이용할 수 있습니다. 외부 검색 결과는 변동되며 로그인이나 네트워크가 필요할 수 있고 실제 공고가 보장되지 않습니다.',country:'근무 국가',city:'근무 도시',category:'직무 분야',sub:'세부 희망 직무',salary:'희망 월급 범위',min:'최저',max:'최고',major:'대학 전공',languages:'언어 능력',degree:'학력',graduated:'취득 학력',studying:'재학 중 학력',student:'현재 재학 중',experience:'경력',years:'정규 근무 연수',intern:'관련 인턴 경험',project:'관련 교내 프로젝트',all:'전체',cn:'중국',kr:'한국',sample:'예시 채용공고',details:'상세 보기',matched:'필터 일치',score:'참고 매칭 점수',partial:'일부 정보 기준 산정',sort:'참고 점수 내림차순 · 동점 시 직무 ID순',fixed:'고정 직무 ID순',empty:'필터에 완전히 맞는 예시 공고가 없습니다.',near:'유사 예시 공고 (필터 불일치)',mismatch:'불일치 조건',invalid:'급여는 0 이상의 숫자여야 하며 최저가 최고보다 클 수 없습니다.',storage:'세션 저장소를 사용할 수 없어 새로고침 후 조건이 복원되지 않을 수 있습니다.',negotiable:'협의',month:'월',year:'년',full:'정규직',internType:'인턴',part:'시간제',degreeNone:'무관',associate:'전문학사',bachelor:'학사',master:'석사',doctor:'박사',native:'모국어',none:'미입력',basic:'초급',mid:'중급',high:'고급',company:'회사',job:'직무 및 분야',location:'근무지',pay:'급여 및 기간',education:'학력 및 전공',languageReq:'언어 요건',experienceReq:'경력 요건',duties:'담당 업무',requirements:'자격 요건',type:'근무 형태',why:'매칭 점수 및 이유',search:'실제 채용 검색 (외부 사이트)',searchTip:'두 링크는 관련 직무 검색으로 연결되며 이 예시 공고의 지원 링크가 아닙니다. 검색 결과는 외부 플랫폼에 따라 달라집니다.',realSearchTitle:'선택한 조건으로 실제 채용 공고 보기',realSearchTip:'아래 링크는 선택한 국가와 직무 분야에 따라 공식 채용 플랫폼의 실제 검색 결과로 이동합니다. 이 사이트는 채용 정보를 보관하지 않으며, 결과는 플랫폼 기준입니다.',realSearchPick:'먼저 왼쪽에서 희망 국가와 직무 분야를 선택하면 실제 채용 공고 입구가 표시됩니다.',reason:'규칙별 참고 매칭',noScore:'평가할 입력 정보 없음',notMatch:'불일치',currency:'통화',unlimited:'무관',salaryHint:'금액은 선택한 국가의 통화로 비교합니다. 국가 선택 후 입력하세요.',levelHint:'HSK 1–2 초급 / 3–4 중급 / 5–6 고급, TOPIK 1–2 / 3–4 / 5–6, CEFR A1–A2 / B1–B2 / C1–C2. 시연용 환산입니다.',choose:'선택',reqYears:'년',reasonPart:'부분 일치',reasonFull:'완전 일치',reasonZero:'불일치',noReq:'요건 없음'}};
+const $=id=>document.getElementById(id);let lang='zh',visible=12,active=null,opener=null;
+const defaults=()=>({country:'',city:'',category:'',sub:'',salaryMin:'',salaryMax:'',major:'',zh:'',ko:'',en:'',graduated:'',studying:'',student:false,years:'',intern:false,project:false,practice:''});
+let salaryDraft=null;let state=defaults(),countryPrefs={CN:{city:'',salaryMin:'',salaryMax:''},KR:{city:'',salaryMin:'',salaryMax:''}},lastLegalState=null;const t=k=>TXT[lang][k]||k;const tr=obj=>obj?.[lang]||'';
+const catName=id=>tr(CATEGORIES.find(x=>x.id===id)?.name);const majorName=id=>tr(MAJORS.find(x=>x.id===id)?.name);const cityName=j=>{let x=CITIES[j.country].find(x=>x.zh===j.city);return x?tr(x):j.city};
+const degreeRank={none:0,associate:1,bachelor:2,master:3,doctor:4};const langNames={zh:{zh:'中文',ko:'중국어'},ko:{zh:'韩语',ko:'한국어'},en:{zh:'英语',ko:'영어'}};
+const validJob=j=>j&&j.sample===true&&typeof j.id==='string'&&['CN','KR'].includes(j.country)&&CITIES[j.country].some(c=>c.zh===j.city)&&CATEGORIES.some(c=>c.id===j.category)&&j.subcategory&&j.title?.zh&&j.title?.ko&&j.company?.zh&&j.company?.ko&&['intern','full','part'].includes(j.type)&&j.currency===(j.country==='CN'?'CNY':'KRW')&&['month','year','negotiable'].includes(j.period)&&Array.isArray(j.majors)&&Array.isArray(j.majorGroups)&&Array.isArray(j.languages)&&j.degree in degreeRank&&typeof j.student==='boolean'&&Number.isFinite(j.years)&&j.duties?.zh&&j.duties?.ko&&j.requirements?.zh&&j.requirements?.ko&&j.keyword?.zh&&j.keyword?.ko&&(j.period==='negotiable'||[j.min,j.max,j.monthlyMin,j.monthlyMax].every(Number.isFinite));
+const VALID_IDS=new Set();
+function strictJob(j){
+ if(!validJob(j)||VALID_IDS.has(j.id))return false;
+ const category=CATEGORIES.find(c=>c.id===j.category);
+ if(!category.subs.some(x=>x.id===j.subcategory)||!/^((CN|KR)-0[1-6]-0[1-5])$/.test(j.id))return false;
+ if(!j.majors.every(x=>MAJORS.some(m=>m.id===x))||!j.languages.every(x=>['zh','ko','en'].includes(x.code)&&Number.isInteger(x.level)&&x.level>=1&&x.level<=3))return false;
+ if(j.years<0||!Number.isInteger(j.years))return false;
+ if(j.period==='negotiable'){
+  if([j.min,j.max,j.monthlyMin,j.monthlyMax].some(x=>x!==null))return false;
+ }else{
+  if(j.min<0||j.max<j.min||j.monthlyMin<0||j.monthlyMax<j.monthlyMin)return false;
+  const factor=j.period==='year'?12:1;
+  if(Math.abs(j.min/factor-j.monthlyMin)>0.01||Math.abs(j.max/factor-j.monthlyMax)>0.01)return false;
+ }
+ VALID_IDS.add(j.id);return true;
+}
+const DATA=JOBS.filter(strictJob);if(DATA.length!==60)console.error('Expected 60 valid example jobs; found',DATA.length);
+function options(items,value){return '<option value="">'+t('all')+'</option>'+items.map(([v,l])=>'<option value="'+v+'"'+(value===v?' selected':'')+'>'+l+'</option>').join('')}
+function fieldSelect(id,label,items,extra=''){return '<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'" '+extra+'>'+options(items,state[id])+'</select></div>'}
+function formRender(){let cityOptions=state.country?CITIES[state.country].map(x=>[x.zh,tr(x)]):[];let catOptions=CATEGORIES.map(c=>[c.id,tr(c.name)]);let subOptions=state.category?(CATEGORIES.find(c=>c.id===state.category)?.subs||[]).map(s=>[s.id,tr(s.name)]):[];let degrees=[['none',t('degreeNone')],['associate',t('associate')],['bachelor',t('bachelor')],['master',t('master')],['doctor',t('doctor')]];let levels=[['1',t('basic')],['2',t('mid')],['3',t('high')],['4',t('native')]];let h=fieldSelect('country',t('country'),[['CN',t('cn')],['KR',t('kr')]])+fieldSelect('city',t('city'),cityOptions)+fieldSelect('category',t('category'),catOptions);h+='<div class="field"><div class="label">'+t('salary')+' <span id="curr">'+(state.country?(state.country==='CN'?'CNY':'KRW'):'—')+'</span></div><div class="duo"><label><span class="hint">'+t('min')+'</span><input id="salaryMin" type="text" inputmode="decimal" '+(!state.country?'disabled':'')+' value="'+(salaryDraft?.salaryMin??state.salaryMin)+'"></label><label><span class="hint">'+t('max')+'</span><input id="salaryMax" type="text" inputmode="decimal" '+(!state.country?'disabled':'')+' value="'+(salaryDraft?.salaryMax??state.salaryMax)+'"></label></div><div class="hint">'+t('salaryHint')+'</div><div id="salaryFieldError" class="error" role="alert"></div></div>';
+h+=fieldSelect('major',t('major'),[...MAJORS.map(m=>[m.id,tr(m.name)]),['other',lang==='zh'?'其他专业':'기타 전공']]);h+='<div class="field"><div class="label">'+t('languages')+'</div><div class="smallgrid">'+['zh','ko','en'].map(code=>'<label>'+tr(langNames[code])+'<select id="'+code+'">'+options(levels,state[code])+'</select></label>').join('')+'</div><div class="hint">'+t('levelHint')+'</div></div>';h+='<div class="field"><div class="label">'+t('degree')+'</div><label class="check"><input type="checkbox" id="student" '+(state.student?'checked':'')+'>'+t('student')+'</label></div>'+fieldSelect('graduated',t('graduated'),degrees)+fieldSelect('studying',t('studying'),degrees);h+='<div class="field"><div class="label">'+t('experience')+'</div><label for="years">'+t('years')+'</label><select id="years">'+options([['0','0'],['1','1'],['2','2'],['3','3'],['5','5+']],state.years)+'</select><label class="check"><input type="checkbox" id="intern" '+(state.intern?'checked':'')+'>'+t('intern')+'</label><label class="check"><input type="checkbox" id="project" '+(state.project?'checked':'')+'>'+t('project')+'</label></div>';h+='<div class="field"><label for="practice">'+(lang==='zh'?'相关实践领域':'관련 실습 분야')+'</label><select id="practice">'+options(CATEGORIES.map(c=>[c.id,tr(c.name)]),state.practice)+'</select></div>';$('form').innerHTML=h;for(const key of Object.keys(state)){let el=$(key);if(el)el.addEventListener('change',()=>changeField(key,el));}for(const key of ['salaryMin','salaryMax'])$(key).addEventListener('input',()=>changeField(key,$(key),true));}
+function changeField(key,el,salary=false){
+ const next=el.type==='checkbox'?el.checked:el.value;
+ if(salary){
+  const candidate={...state,...(salaryDraft||{}),[key]:next};
+  if(!salaryValid(candidate)){
+   salaryDraft={salaryMin:candidate.salaryMin,salaryMax:candidate.salaryMax};
+   showSalaryError();return;
+  }
+  salaryDraft=null;state.salaryMin=candidate.salaryMin;state.salaryMax=candidate.salaryMax;
+ }else{
+  // Never commit other filters while the salary draft is invalid.
+  if(salaryDraft){formRender();showSalaryError();return;}
+  if(key==='country'){
+   if(state.country)countryPrefs[state.country]={city:state.city,salaryMin:state.salaryMin,salaryMax:state.salaryMax};
+   state.country=next;
+   const prefs=countryPrefs[next]||{city:'',salaryMin:'',salaryMax:''};
+   state.city=next?prefs.city:'';state.salaryMin=next?prefs.salaryMin:'';state.salaryMax=next?prefs.salaryMax:'';
+  }else state[key]=next;
+  if(key==='category')state.sub='';
+ }
+ if(state.country&&['city','salaryMin','salaryMax'].includes(key))countryPrefs[state.country]={city:state.city,salaryMin:state.salaryMin,salaryMax:state.salaryMax};
+ visible=12;save();if(key==='country'||key==='category')formRender();render();showSalaryError();
+}
+function showSalaryError(){
+ const message=salaryDraft?t('invalid'):'';
+ $('error').textContent=message;
+ const field=$('salaryFieldError');if(field)field.textContent=message;
+ ['salaryMin','salaryMax'].forEach(k=>{if($(k))$(k).setAttribute('aria-invalid',String(!!salaryDraft));});
+}
+function save(){try{sessionStorage.setItem('careerbridge-filters-v2',JSON.stringify({state,countryPrefs,visible,lang}));}catch(e){$('storageWarning').hidden=false;$('storageWarning').textContent=t('storage');}}
+function restore(){try{
+ let obj=JSON.parse(sessionStorage.getItem('careerbridge-filters-v2')||'null');if(!obj)return;
+ let x=obj.state;if(x&&typeof x==='object')for(const k of Object.keys(defaults())){if(Object.hasOwn(x,k)&&typeof x[k]===typeof defaults()[k])state[k]=x[k]}
+ if(!['CN','KR'].includes(state.country))state.country='';
+ if(state.country&&!CITIES[state.country].some(c=>c.zh===state.city))state.city='';
+ if(!CATEGORIES.some(c=>c.id===state.category))state.category='';
+ if(!CATEGORIES.some(c=>c.id===state.practice))state.practice='';
+ if(!salaryValid()){state.salaryMin='';state.salaryMax=''}
+ if(obj.countryPrefs&&typeof obj.countryPrefs==='object')for(const c of ['CN','KR']){let v=obj.countryPrefs[c];if(v&&typeof v==='object'){let proposed={country:c,salaryMin:typeof v.salaryMin==='string'?v.salaryMin:'',salaryMax:typeof v.salaryMax==='string'?v.salaryMax:''};if(salaryValid(proposed)){countryPrefs[c].salaryMin=proposed.salaryMin;countryPrefs[c].salaryMax=proposed.salaryMax;}if(CITIES[c].some(x=>x.zh===v.city))countryPrefs[c].city=v.city;}}
+ visible=Number.isInteger(obj.visible)&&obj.visible>=12?Math.min(obj.visible,60):12;
+ lang=obj.lang==='ko'?'ko':'zh';
+ }catch(e){state=defaults();$('storageWarning').hidden=false;$('storageWarning').textContent=t('storage');}}
+function salaryValid(candidate=state){let a=candidate.salaryMin,b=candidate.salaryMax;return [a,b].every(x=>x===''||(/^\d+(\.\d+)?$/.test(x)&&Number.isFinite(Number(x))))&&(a===''||b===''||Number(a)<=Number(b))&&(!(!candidate.country&&(a!==''||b!=='')));}
+function mismatches(j){let a=[];if(state.country&&state.country!==j.country)a.push('country');if(state.city&&state.city!==j.city)a.push('city');if(state.category&&state.category!==j.category)a.push('category');if(state.salaryMin!==''||state.salaryMax!==''){if(j.period==='negotiable'||(state.country&&j.currency!==(state.country==='CN'?'CNY':'KRW'))||((state.salaryMin!==''&&j.monthlyMax<Number(state.salaryMin))||(state.salaryMax!==''&&j.monthlyMin>Number(state.salaryMax))))a.push('salary');}return a;}
+const RELATED_CATEGORIES={it:['design'],trade:['marketing','admin'],marketing:['trade','design'],design:['it','marketing'],education:['admin'],admin:['trade','education']};
+function calc(j){let items=[],partial=false,unassessedLanguages=[];const add=(key,w,v)=>items.push({key,w,v});
+ if(state.major&&state.major!=='other'){let m=MAJORS.find(x=>x.id===state.major);if(j.majors.length)add('major',25,j.majors.includes(state.major)?1:j.majorGroups.includes(m?.group)?0.5:0)}else partial=true;
+ if(j.languages.length){let available=j.languages.filter(req=>state[req.code]);if(available.length){let avg=available.reduce((sum,req)=>{let level=Number(state[req.code]);return sum+(level>=req.level?1:level===req.level-1?0.5:0)},0)/available.length;add('languages',25,avg)}if(available.length<j.languages.length){partial=true;unassessedLanguages=j.languages.filter(req=>!state[req.code]).map(req=>req.code);}}
+ if(state.category)add('category',20,state.category===j.category?1:(RELATED_CATEGORIES[state.category]||[]).includes(j.category)?0.5:0);else partial=true;
+ if(j.degree!=='none'){if(state.graduated||state.studying){let got=degreeRank[state.graduated]??-1,study=degreeRank[state.studying]??-1,need=degreeRank[j.degree];add('degree',15,got>=need?1:study>=need?(j.student?1:0.5):0)}else partial=true}
+ if(j.years>0){if(state.years!==''){let years=Number(state.years),related=state.practice&&(state.practice===j.category||(RELATED_CATEGORIES[state.practice]||[]).includes(j.category));add('experience',10,years>=j.years?1:related&&(state.intern||state.project)?0.5:0)}else partial=true}
+ if(state.country)add('country',5,state.country===j.country?(!state.city||state.city===j.city?1:0.5):0);else partial=true;
+ if(state.country&&!state.city)partial=true;
+ let denom=items.reduce((sum,x)=>sum+x.w,0);let raw=denom?items.reduce((sum,x)=>sum+x.w*x.v,0)/denom*100:null;
+ return {value:raw===null?null:Math.round(raw),raw,items,partial,unassessedLanguages};
+}
+function money(j){if(j.period==='negotiable')return t('negotiable');let f=n=>Math.round(n).toLocaleString(lang==='zh'?'zh-CN':'ko-KR');return f(j.min)+'–'+f(j.max)+' '+j.currency+'/'+t(j.period);}
+function el(tag,cls,content){let n=document.createElement(tag);if(cls)n.className=cls;if(content!==undefined)n.textContent=content;return n;}
+function jobCard(j,near=false,fail=[]){let card=el('article','job');let top=el('div');top.append(el('span','pill',t('sample')));card.append(top,el('p','foot',lang==='zh'?'职位及薪资为虚构演示，不代表该企业实际招聘、待遇或合作。':'직무·급여는 가상 예시이며 해당 기업의 실제 채용·급여·제휴를 의미하지 않습니다.'),el('h3','',tr(j.title)),el('p','',tr(j.company)),el('p','', (j.country==='CN'?t('cn'):t('kr'))+' · '+cityName(j)),el('p','',catName(j.category)+' · '+money(j)));let tags=el('div','tags');[t(j.type==='intern'?'internType':j.type),t(j.degree==='none'?'degreeNone':j.degree),j.years+' '+t('reqYears')].forEach(x=>tags.append(el('span','pill',x)));tags.append(el('span','pill',j.languages.map(x=>tr(langNames[x.code])+' '+t(['','basic','mid','high'][x.level])).join(' / ')||t('unlimited')));card.append(tags);let s=calc(j);if(s.value!==null){card.append(el('div','score',t('score')+': '+s.value+'%'));if(s.partial)card.append(el('p','',t('partial')));if(s.unassessedLanguages.length)card.append(el('p','bad',(lang==='zh'?'语言未评估：':'미평가 언어: ')+s.unassessedLanguages.map(code=>tr(langNames[code])).join('、')));}if(near)card.append(el('div','bad',t('mismatch')+': '+fail.map(k=>t(k)).join('、')));let b=el('button','primary',t('details'));b.type='button';b.addEventListener('click',()=>openDialog(j,b));card.append(b);return card;}
+function fillRealSearch(){
+  const box=$('realSearch');if(!box)return;box.replaceChildren();
+  const country=state.country;
+  if(!country){box.append(el('p','foot',t('realSearchPick')));return;}
+  const head=el('h3','',t('realSearchTitle'));head.style.cssText='margin:0 0 6px;font-size:15px;color:#123b82';
+  const tip=el('p','foot',t('realSearchTip'));
+  const links=el('div','links');
+  let catTerm='';
+  if(state.category){const c=CATEGORIES.find(x=>x.id===state.category);catTerm=c?(country==='KR'?c.name.ko:c.name.zh):'';}
+  let cityTerm='';
+  if(state.city){const cc=(CITIES[country]||[]).find(x=>x.zh===state.city);cityTerm=cc?(country==='KR'?cc.ko:cc.zh):'';}
+  const term=[catTerm,cityTerm].filter(Boolean).join(' ');
+  PLATFORMS[country].forEach(([name,url])=>{const a=el('a','secondary',name);a.href=url+encodeURIComponent(term);a.target='_blank';a.rel='noopener noreferrer';links.append(a);});
+  box.append(head,tip,links);
+}
+function render(){let valid=salaryValid();$('error').textContent=valid?'':t('invalid');fillRealSearch();if(!valid)return;$('cards').replaceChildren();$('noResults').replaceChildren();$('more').hidden=true;let matches=DATA.filter(j=>mismatches(j).length===0);let scored=matches.map(j=>({j,s:calc(j).raw}));scored.sort((a,b)=>(b.s??-1)-(a.s??-1)||a.j.id.localeCompare(b.j.id));$('count').textContent=t('matched')+': '+matches.length+' / '+DATA.length+' · '+(lang==='zh'?'已展示 ':'표시 ')+Math.min(visible,matches.length)+'/'+matches.length;$('sort').textContent=scored.some(x=>x.s!==null)?t('sort'):t('fixed');scored.slice(0,visible).forEach(x=>$('cards').append(jobCard(x.j)));$('more').hidden=visible>=scored.length;if(!matches.length){let box=el('div','empty');box.append(el('p','',t('empty')));let reset=el('button','secondary',t('reset'));reset.addEventListener('click',resetAll);box.append(reset);$('noResults').append(box);let near=el('section','near');near.append(el('h3','',t('near')));let grid=el('div','cards');let order=['salary','city','category','country'],candidates=[],used=new Set();
+ for(let stage=0;stage<order.length&&candidates.length<6;stage++){
+  let allowed=new Set(order.slice(0,stage+1));
+  let pool=DATA.map(j=>({j,fail:mismatches(j)})).filter(x=>x.fail.length&&!used.has(x.j.id)&&x.fail.every(k=>allowed.has(k))&&x.fail.includes(order[stage]));
+  pool.sort((a,b)=>a.fail.length-b.fail.length||(calc(b.j).raw??-1)-(calc(a.j).raw??-1)||a.j.id.localeCompare(b.j.id));
+  for(const x of pool){if(candidates.length>=6)break;candidates.push(x);used.add(x.j.id)}
+ }candidates.forEach(x=>grid.append(jobCard(x.j,true,x.fail)));near.append(grid);$('noResults').append(near);}}
+function row(label,text){let n=el('div','detailrow');n.append(el('strong','',label),el('div','',text));return n;}
+const PLATFORMS={CN:[['BOSS直聘','https://www.zhipin.com/web/geek/job?query='],['智联招聘','https://sou.zhaopin.com/?kw=']],KR:[['Saramin','https://www.saramin.co.kr/zf_user/search/recruit?searchword='],['JobKorea','https://www.jobkorea.co.kr/Search/?stext=']]};
+function openDialog(j,button){opener=button;active=j;drawDialog();$('overlay').hidden=false;document.body.classList.add('modalopen');$('close').focus();}
+function drawDialog(){if(!active)return;let j=active,s=calc(j);$('dialogTitle').textContent=tr(j.title)+' · '+t('sample');let body=$('dialogBody');body.replaceChildren();body.append(el('p','foot',lang==='zh'?'示例职位与薪资均为虚构，不代表企业实际招聘、待遇或与 CareerBridge 合作。':'직무 및 급여는 가상 예시이며 실제 채용·급여·CareerBridge 제휴를 의미하지 않습니다.'));let majorText=j.majors.map(majorName).join('、')||t('unlimited');let languages=j.languages.map(x=>tr(langNames[x.code])+' '+t(['','basic','mid','high'][x.level])).join('、')||t('noReq');let why=s.value===null?t('noScore'):t('score')+': '+s.value+'%'+(s.partial?' · '+t('partial'):'')+'; '+s.items.map(x=>t(x.key==='languages'?'languages':x.key==='experience'?'experience':x.key==='degree'?'degree':x.key==='country'?'country':x.key)+': '+t(x.v===1?'reasonFull':x.v===0.5?'reasonPart':'reasonZero')).join(' · ');if(s.unassessedLanguages.length)why+='; '+(lang==='zh'?'语言未评估：':'미평가 언어: ')+s.unassessedLanguages.map(code=>tr(langNames[code])).join('、');[[t('company'),tr(j.company)],[t('job'),tr(j.title)+' / '+catName(j.category)],[t('location'),(j.country==='CN'?t('cn'):t('kr'))+' · '+cityName(j)],[t('pay'),money(j)],[t('education'),t(j.degree==='none'?'degreeNone':j.degree)+'; '+majorText+'; '+t('student')+': '+(j.student?'✓':'—')],[t('languageReq'),languages],[t('experienceReq'),j.years+' '+t('reqYears')],[t('duties'),tr(j.duties)],[t('requirements'),tr(j.requirements)],[t('type'),t(j.type==='intern'?'internType':j.type)],[t('why'),why]].forEach(([a,b])=>body.append(row(a,b)));let linkBox=el('div','detailrow');linkBox.append(el('strong','',t('search')),el('p','foot',t('searchTip')));let links=el('div','links');PLATFORMS[j.country].forEach(([name,url])=>{let a=el('a','secondary',name);a.href=url+encodeURIComponent(j.keyword[j.country==='CN'?'zh':'ko']);a.target='_blank';a.rel='noopener noreferrer';links.append(a)});linkBox.append(links);body.append(linkBox);}
+function closeDialog(){if($('overlay').hidden)return;$('overlay').hidden=true;document.body.classList.remove('modalopen');active=null;if(opener?.isConnected)opener.focus();}
+function resetAll(){salaryDraft=null;state=defaults();countryPrefs={CN:{city:'',salaryMin:'',salaryMax:''},KR:{city:'',salaryMin:'',salaryMax:''}};visible=12;try{sessionStorage.removeItem('careerbridge-filters-v2')}catch(e){}formRender();render();}
+function translate(){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(x=>x.textContent=t(x.dataset.t));$('language').textContent=lang==='zh'?'한국어':'中文';if(!$('storageWarning').hidden)$('storageWarning').textContent=t('storage');formRender();render();showSalaryError();if(active)drawDialog();}
+$('language').addEventListener('click',()=>{lang=lang==='zh'?'ko':'zh';save();translate()});$('reset').addEventListener('click',resetAll);$('more').addEventListener('click',()=>{visible+=12;save();render()});$('close').addEventListener('click',closeDialog);$('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeDialog()});document.addEventListener('keydown',e=>{if($('overlay').hidden)return;if(e.key==='Escape')closeDialog();if(e.key==='Tab'){let f=Array.from($('overlay').querySelectorAll('button,a[href]')).filter(x=>!x.disabled);let i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}});restore();translate();
+/* CareerBridge local career-assistance modules: deterministic, offline, no network */
+const ASSIST_TEXT={zh:{nav:['职位推荐','双语简历','面试准备','职业分析'],intro:'仅使用本地规则与预设模板，不是在线AI。请核对全部事实与翻译；资料不会自动上传。',resume:'生成中韩双语简历',interview:'生成双语面试模板',analysis:'生成职业分析',tips:'面试技巧',copy:'复制',copied:'已复制',edit:'可直接编辑生成内容',overwrite:'重新生成会覆盖当前编辑内容。是否继续？',required:'请填写姓名，并至少提供学校、技能或一项真实经历。',missing:'信息不足，以下仅为一般建议。',placeholder:'[请填写真实经历]',name:'姓名 *',contact:'联系方式（可选）',area:'所在地区',target:'意向岗位',school:'学校',educationTime:'学习时间',work:'工作经历（机构、角色、时间、任务及成果）',internship:'实习经历（机构、角色、时间、任务及成果）',campus:'校园项目（项目、角色、时间、任务及成果）',skills:'技能',certs:'证书',strength:'个人优势',improve:'待提升能力',note:'补充说明',none:'未填写',draft:'求职草稿：提交前请核对事实与翻译。',country:'目标国家',category:'目标职业',major:'专业',degree:'学历',lang:'语言能力',experience:'工作年数',career:'职业定位',advantages:'优势分析',gaps:'能力差距',actions:'行动建议',bridge:'职位衔接',warning:'以下对比只基于虚构示例岗位，不代表真实市场要求；匹配度不是录用概率。',prep:'准备建议',introLabel:'自我介绍模板',questions:'面试问题与回答框架',general:'通用问题',specific:'职业专项',copyFail:'复制失败，请手动选择文字复制。',autoTr:'自动译为韩文',autoTrZh:'自动译为中文',autoTrBusy:'翻译中…',autoTrDone:'已自动译为韩文（机器翻译），请逐句核对中韩语义与事实后再生成简历。',autoTrPartial:'部分字段翻译失败（{n} 项），失败项请手动填写韩文。',autoTrFail:'翻译服务暂时不可用（网络受限或服务不可用），请手动填写韩文。'},ko:{nav:['채용 추천','한중 이력서','면접 준비','커리어 분석'],intro:'로컬 규칙과 사전 작성된 템플릿을 사용하며 온라인 AI가 아닙니다. 모든 사실과 번역을 확인하세요. 정보는 자동 전송되지 않습니다.',resume:'한중 이력서 생성',interview:'양국어 면접 템플릿 생성',analysis:'커리어 분석 생성',tips:'면접 팁',copy:'복사',copied:'복사됨',edit:'생성된 내용을 직접 수정할 수 있습니다',overwrite:'다시 생성하면 편집 내용이 덮어써집니다. 계속할까요?',required:'이름과 학교, 기술 또는 실제 경험 중 하나 이상을 입력하세요.',missing:'정보가 부족하여 일반적인 조언만 제공합니다.',placeholder:'[실제 경험을 입력하세요]',name:'이름 *',contact:'연락처(선택)',area:'거주 지역',target:'희망 직무명',school:'학교',educationTime:'학업 기간',work:'직장 경력(기관·역할·기간·업무·성과)',internship:'인턴 경험(기관·역할·기간·업무·성과)',campus:'교내 프로젝트(프로젝트·역할·기간·업무·성과)',skills:'보유 기술',certs:'자격증',strength:'강점',improve:'개선할 역량',note:'추가 설명',none:'미입력',draft:'지원용 초안: 제출 전에 사실과 번역을 확인하세요.',country:'희망 국가',category:'희망 분야',major:'전공',degree:'학력',lang:'언어 능력',experience:'정규 근무 연수',career:'직업 방향',advantages:'강점 분석',gaps:'역량 차이',actions:'실행 제안',bridge:'채용공고 연계',warning:'비교 대상은 가상의 예시 공고이며 실제 채용시장 요건이 아닙니다. 매칭 점수는 합격 확률이 아닙니다.',prep:'준비 제안',introLabel:'자기소개 템플릿',questions:'면접 질문과 답변 구성',general:'공통 질문',specific:'직무 질문',copyFail:'복사에 실패했습니다. 텍스트를 직접 선택하여 복사하세요.',autoTr:'한국어 자동 번역',autoTrZh:'중국어 자동 번역',autoTrBusy:'번역 중…',autoTrDone:'한국어로 자동 번역했습니다(기계 번역). 중한 문장과 사실을 대조한 뒤 이력서를 생성하세요.',autoTrPartial:'일부 항목 번역 실패({n}개). 실패 항목은 직접 한국어를 입력하세요.',autoTrFail:'번역 서비스를 일시적으로 사용할 수 없습니다(네트워크 제한 또는 서비스 불가). 한국어를 직접 입력하세요.'}};
+const A=key=>ASSIST_TEXT[lang][key];
+const ASSIST_FIELDS=['name','contact','area','target','school','educationTime','work','internship','campus','skills','certs','strength','improve','note'];
+const ASSIST_LONG=new Set(['work','internship','campus','skills','strength','improve','note']);
+const assistantData=Object.fromEntries(ASSIST_FIELDS.map(k=>[k,'']));const assistantKorean=Object.fromEntries(ASSIST_FIELDS.map(k=>[k,'']));
+let assistantTab='jobs';const generated={resume:null,interview:null,analysis:null};
+const tipsData=[['研究目标岗位和招聘要求，列出与自身经历相符的证据。','지원 직무와 채용 요건을 조사하고 본인의 경험에 해당하는 근거를 정리하세요.'],['准备30—60秒自我介绍，突出目标与真实经历。','30~60초 자기소개를 준비하고 목표와 실제 경험을 강조하세요.'],['使用STAR（情境、任务、行动、结果）组织真实事例。','STAR(상황·과제·행동·결과) 방식으로 실제 사례를 정리하세요.'],['练习团队合作、冲突解决和学习经历等行为面试问题。','협업, 갈등 해결, 학습 경험 등 행동 면접 질문을 연습하세요.'],['跨语言沟通时确认理解，避免对文化作绝对化假设。','다국어 소통에서는 이해 여부를 확인하고 문화에 대한 단정은 피하세요.'],['线上面试前检查网络、麦克风、背景和镜头。','화상 면접 전 네트워크·마이크·배경·카메라를 확인하세요.'],['准备向面试官提问工作职责、团队协作与成长机会。','면접관에게 담당 업무·팀 협업·성장 기회에 대해 질문할 내용을 준비하세요.'],['面试后记录问题和改进点，进行复盘。','면접 후 질문과 개선점을 기록해 복기하세요.']];
+const categoryQuestions={it:['你如何排查程序错误？','오류를 어떻게 분석하고 해결하나요?'],trade:['如何处理跨境沟通中的交付问题？','국경 간 거래에서 납기 문제를 어떻게 해결하나요?'],marketing:['如何评估营销活动效果？','마케팅 캠페인 성과를 어떻게 평가하나요?'],design:['如何解释设计决策？','디자인 의사결정을 어떻게 설명하나요?'],education:['如何适应不同学习者？','학습자별 차이를 어떻게 반영하나요?'],admin:['如何同时安排多项行政任务？','여러 행정 업무의 우선순위를 어떻게 정하나요?']};
+function assistSection(){assistRender();}
+function safeNode(tag,cls,text){return el(tag,cls,text)}
+function fieldLine(key){
+ let wrap=safeNode('div','assist-field');let label=safeNode('label','',A(key));label.htmlFor='assist-'+key;wrap.append(label);
+ let input=document.createElement(ASSIST_LONG.has(key)?'textarea':'input');input.id='assist-'+key;input.value=assistantData[key];
+ if(input.tagName==='TEXTAREA')input.rows=3;input.maxLength=3000;
+ input.addEventListener('input',()=>{assistantData[key]=input.value});wrap.append(input);
+ if(key!=='name'&&key!=='contact'){
+  let koLabel=safeNode('label','',lang==='zh'?'韩文内容（可点上方“自动译为韩文”生成，再人工核对）':'대응 한국어 내용（위의 자동 번역 버튼으로 생성 후 직접 확인）');
+  koLabel.htmlFor='assist-ko-'+key;wrap.append(koLabel);
+  let koInput=document.createElement(ASSIST_LONG.has(key)?'textarea':'input');koInput.id='assist-ko-'+key;
+  koInput.value=assistantKorean[key];koInput.maxLength=3000;if(koInput.tagName==='TEXTAREA')koInput.rows=2;
+  koInput.addEventListener('input',()=>{assistantKorean[key]=koInput.value});wrap.append(koInput);
+ }
+ return wrap;
+}
+function assistRender(){let host=document.querySelector('.cb-view.active .assist-host');if(!host)return;host.replaceChildren();if(assistantTab==='jobs')return;let panel=safeNode('section','panel assist-panel');panel.append(safeNode('h2','',ASSIST_TEXT[lang].nav[['jobs','resume','interview','analysis'].indexOf(assistantTab)]),safeNode('p','foot',A('intro')));let grid=safeNode('div','assist-fields');ASSIST_FIELDS.forEach(k=>grid.append(fieldLine(k)));panel.append(grid);let action=safeNode('button','primary',A(assistantTab));action.type='button';action.addEventListener('click',()=>generateAssist(assistantTab));
+if(assistantTab==='resume'){
+  const trRow=safeNode('div','auto-tr-row');
+  const bKo=safeNode('button','secondary','');bKo.type='button';bKo.id='autoTrKoBtn';bKo.textContent=A('autoTr');bKo.addEventListener('click',()=>autoTranslate('ko'));
+  const bZh=safeNode('button','secondary','');bZh.type='button';bZh.id='autoTrZhBtn';bZh.textContent=A('autoTrZh');bZh.addEventListener('click',()=>autoTranslate('zh'));
+  trRow.append(bKo,bZh);panel.append(trRow);
+}
+panel.append(action);let err=safeNode('p','error');err.id='assistError';err.setAttribute('role','alert');panel.append(err);if(assistantTab==='interview'){let tip=safeNode('div','assist-tips');tip.append(safeNode('h3','',A('tips')));tipsData.forEach((pair,i)=>tip.append(safeNode('p','',(i+1)+'. '+pair[lang==='zh'?0:1])));panel.append(tip)}let result=safeNode('div','assist-output');result.id='assistOutput';panel.append(result);host.append(panel);showAssistOutput();}
+function sourceValue(k){return assistantData[k].trim()}
+function selectedFacts(){let c=state.country?state.country==='CN'?(lang==='zh'?'中国':'중국'):(lang==='zh'?'韩国':'한국'):'';return {country:c,category:state.category?catName(state.category):'',major:state.major?majorName(state.major):'',degree:state.graduated?t(state.graduated==='none'?'degreeNone':state.graduated):state.studying?TXT[locale][state.studying==='none'?'degreeNone':state.studying]:'',languages:['zh','ko','en'].filter(k=>state[k]).map(k=>tr(langNames[k])+' '+(Number(state[k])===4?t('native'):t(['','basic','mid','high'][Number(state[k])]))).join(', '),years:state.years};}
+function assistFacts(locale){let original=lang;lang=locale;let f=selectedFacts();lang=original;return f;}
+function freeText(key,locale){
+ if(locale==='zh')return sourceValue(key);
+ const ko=assistantKorean[key].trim();if(key==='contact')return sourceValue(key);if(ko&&sourceValue(key))return ko;
+ return sourceValue(key)?'[한국어 번역 입력 필요: '+ASSIST_TEXT.ko[key]+']':'';
+}
+// Each newline is an independent user-provided entry. Sort entries with explicit YYYY-MM
+// or YYYY dates in descending order; undated entries retain their original order.
+function chronologicalExperience(key,locale){
+ const raw=freeText(key,locale);if(!raw||raw.startsWith('[한국어 번역'))return raw;
+ const entries=raw.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ const date=x=>{const m=x.match(/(?:19|20)\d{2}(?:[./-](?:0?[1-9]|1[0-2]))?/);if(!m)return null;const parts=m[0].split(/[./-]/);return Number(parts[0])*12+(Number(parts[1]||1)-1)};
+ return entries.map((text,i)=>({text,i,date:date(text)})).sort((a,b)=>a.date===null&&b.date===null?a.i-b.i:a.date===null?1:b.date===null?-1:b.date-a.date||a.i-b.i).map(x=>x.text).join('\n');
+}
+function resumeText(locale){let z=locale==='zh',f=assistFacts(locale),parts=[];let heading=(cn,kr)=>z?cn:kr;let add=(title,rows)=>{let filled=rows.filter(x=>x[1]);if(filled.length)parts.push(heading(title[0],title[1])+'\n'+filled.map(x=>'• '+heading(x[0][0],x[0][1])+': '+x[1]).join('\n'))};parts.push((z?'求职简历（草稿）':'입사지원 이력서 (초안)')+'\n'+sourceValue('name'));
+add(['个人信息','개인 정보'],[[['联系方式','연락처'],freeText('contact',locale)],[['所在地区','거주 지역'],freeText('area',locale)]]);
+add(['求职意向','지원 목표'],[[['国家','국가'],f.country],[['职业领域','직무 분야'],f.category],[['意向岗位','희망 직무'],freeText('target',locale)]]);
+add(['教育背景','학력'],[[['学校','학교'],freeText('school',locale)],[['专业','전공'],f.major],[['已取得学历','취득 학력'],state.graduated?TXT[locale][state.graduated==='none'?'degreeNone':state.graduated]:''],[['在读学历','재학 학력'],state.studying?TXT[locale][state.studying==='none'?'degreeNone':state.studying]:''],[['学习时间','학업 기간'],freeText('educationTime',locale)]]);
+add(['经历','경험'],[[['工作经历','직장 경력'],chronologicalExperience('work',locale)],[['实习经历','인턴 경험'],chronologicalExperience('internship',locale)],[['校园项目','교내 프로젝트'],chronologicalExperience('campus',locale)]]);
+add(['技能与语言','역량 및 언어'],[[['技能','기술'],freeText('skills',locale)],[['语言','언어'],f.languages],[['证书','자격증'],freeText('certs',locale)],[['个人优势','강점'],freeText('strength',locale)],[['补充说明','추가 설명'],freeText('note',locale)]]);
+parts.push(z?'请逐项核对中韩内容是否表达同一事实；韩文输入不能新增中文原文没有的经历、资格或成果。':'중국어 원문과 한국어 내용을 항목별로 대조하세요. 한국어에 원문에 없는 경력·자격·성과를 추가하지 마세요. 번역은 자동 검증되지 않습니다.');return parts.join('\n\n');}
+function interviewText(locale){
+ let z=locale==='zh',f=assistFacts(locale),p=z?'[请填写真实经历]':'[실제 경험을 입력하세요]';
+ let example=freeText('work',locale)||freeText('internship',locale)||freeText('campus',locale)||p;
+ let school=freeText('school',locale),target=freeText('target',locale),skills=freeText('skills',locale);
+ let q=z?['请介绍一下自己。','为什么选择这个职业方向？','请描述一次团队合作经历。','遇到困难时你如何解决？','你如何学习新技能？']:['자기소개를 해주세요.','이 직무를 선택한 이유는 무엇인가요?','협업 경험을 설명해 주세요.','어려운 문제를 어떻게 해결했나요?','새로운 역량을 어떻게 학습하나요?'];
+ let specific=categoryQuestions[state.category]||['你会如何开展这类岗位的工作？','이 직무의 업무를 어떻게 시작하겠습니까?'];
+ let lines=[z?'自我介绍模板':'자기소개 템플릿',
+ (z?'您好，我是':'안녕하세요, 저는 ')+(sourceValue('name')||p)+(z?'。':'입니다.')+
+ (school?(z?' 我就读/毕业于':' 저는 ')+school+(z?'。':'에서 공부했습니다.'):'')+
+ (target?(z?' 目标岗位是':' 희망 직무는 ')+target+(z?'。':'입니다.'):'')+
+ (f.category?(z?' 职业领域是':' 직무 분야는 ')+f.category+(z?'。':'입니다.'):'')+
+ (skills?(z?' 相关技能：':' 관련 역량: ')+skills+'.':'')+
+ (z?' 我的相关经历是：':' 관련 경험: ')+example,
+ z?'通用问题':'공통 질문'];
+ q.forEach((question,i)=>{lines.push((i+1)+'. '+question);lines.push((z?'回答框架：用真实经历说明背景、行动和结果：':'답변 구성: 실제 경험의 배경·행동·결과를 설명하세요: ')+(i===2||i===3?example:p));});
+ lines.push(z?'职业专项问题':'직무 질문','6. '+specific[z?0:1]);
+ lines.push((z?'回答框架：说明针对':'답변 구성: ')+(target||f.category||p)+(z?'的具体方法，补充真实案例：':' 관련 구체적인 방법과 실제 사례: ')+example);
+ lines.push(z?'准备建议':'준비 제안');
+ let rec=DATA.filter(j=>(!state.country||j.country===state.country)&&(!state.category||j.category===state.category)).slice(0,1)[0];
+ if(rec)lines.push((z?'参考示例职位：':'참고 예시 직무: ')+rec.title[locale]+' · '+(z?'要求：':'요건: ')+rec.requirements[locale]);
+ (z?['1. 核对目标岗位要求并准备真实案例。','2. 用STAR结构练习回答并控制时间。','3. 检查语言表达、网络和面试设备。']:['1. 직무 요건을 확인하고 실제 사례를 준비하세요.','2. STAR 구조로 답변을 연습하고 시간을 관리하세요.','3. 언어 표현과 네트워크·면접 장비를 점검하세요.']).forEach(x=>lines.push(x));
+ return lines.join('\n\n');
+}
+function analysisText(locale){
+ let z=locale==='zh',f=assistFacts(locale),lines=[z?'职业分析（本地规则参考）':'커리어 분석 (로컬 규칙 참고)'];const missingCore=[!state.major||state.major==='other',!state.graduated&&!state.studying,!['zh','ko','en'].some(k=>state[k]),state.years==='',!state.category].filter(Boolean).length;if(missingCore>=3)lines.push(z?'信息不足，以下仅为一般建议。':'정보가 부족하여 다음 내용은 일반적인 조언에 해당합니다.');
+ let currentMatches=DATA.filter(j=>mismatches(j).length===0).sort((a,b)=>(calc(b).raw??-1)-(calc(a).raw??-1)||a.id.localeCompare(b.id));
+ let examples=currentMatches.slice(0,5);
+ let nearUsed=false;
+ if(!examples.length){nearUsed=true;let order=['salary','city','category','country'];for(let stage=0;stage<order.length&&examples.length<5;stage++){let allowed=new Set(order.slice(0,stage+1));let pool=DATA.filter(j=>{let f=mismatches(j);return f.length&&f.includes(order[stage])&&f.every(k=>allowed.has(k))&&!examples.includes(j)}).sort((a,b)=>mismatches(a).length-mismatches(b).length||(calc(b).raw??-1)-(calc(a).raw??-1)||a.id.localeCompare(b.id));examples.push(...pool.slice(0,5-examples.length));}}
+ let adjacent=state.category?(RELATED_CATEGORIES[state.category]||[]):[];
+ lines.push((z?'当前筛选结果':'현재 필터 결과')+': '+currentMatches.length+(z?' 条完全符合硬筛选的示例职位':'개 (필수 필터 완전 일치)'));
+ if(nearUsed)lines.push(z?'当前没有完全符合筛选的职位；以下仅对照按薪资→城市→职业类别→国家逐级放宽的相近示例职位，不代表当前筛选命中。':'현재 필터에 완전히 일치하는 직무가 없습니다. 아래는 급여→도시→직무 분야→국가 순서로 완화한 유사 예시이며 필터 일치 결과가 아닙니다.');
+ lines.push((z?'职业定位':'직업 방향')+': '+(f.category||(z?'尚未指定目标职业':'희망 직무 미지정'))+(f.country?' · '+f.country:''));
+ if(adjacent.length)lines.push((z?'固定关联规则推荐的相邻职业类别':'고정 연관 규칙에 따른 인접 직무 분야')+': '+adjacent.map(id=>CATEGORIES.find(c=>c.id===id)?.name[locale]||id).join('、'));
+ else lines.push(z?'未指定目标类别，无法判断相邻职业。':'희망 분야 미선택으로 인접 직무를 판단할 수 없습니다.');
+ let missing=[];
+ if(!state.major||state.major==='other')missing.push(z?'专业':'전공');
+ if(!state.graduated&&!state.studying)missing.push(z?'学历':'학력');
+ if(!['zh','ko','en'].some(k=>state[k]))missing.push(z?'语言等级':'언어 수준');
+ if(state.years==='')missing.push(z?'正式工作年限':'정규 근무 연수');
+ if(!state.country)missing.push(z?'目标国家':'희망 국가');
+ if(!state.category)missing.push(z?'目标职业类别':'희망 직무 분야');
+ lines.push((z?'尚缺信息':'미입력 정보')+': '+(missing.join('、')||(z?'无关键缺项':'주요 누락 없음')));
+ let strengths=[];
+ if(f.major)strengths.push((z?'专业信息：':'전공 정보: ')+f.major);
+ if(f.languages)strengths.push((z?'语言能力：':'언어 역량: ')+f.languages);
+ if(sourceValue('skills'))strengths.push((z?'自述技能（尚未核实）：':'자기 기재 역량(미검증): ')+freeText('skills',locale));
+ if(sourceValue('work')||sourceValue('internship')||sourceValue('campus'))strengths.push(z?'已提供经历，可用于举证，但自由文本不自动认定满足岗位要求。':'경험을 입력했지만 자유 서술만으로 직무 요건 충족을 판정하지 않습니다.');
+ lines.push((z?'优势分析':'강점 분석')+':\n'+(strengths.length?strengths.map(x=>'• '+x).join('\n'):(z?'• 资料不足':'• 정보 부족')));
+ let gaps=[],actions=[];
+ if(!examples.length)lines.push(z?'当前筛选及逐级放宽后均无可对照职位。':'현재 필터 및 단계별 완화 후에도 비교 직무가 없습니다.');
+ for(const j of examples){
+  let diff=[],unknown=[];
+  const title=j.title[locale];
+  if(j.majors.length){
+   if(!state.major||state.major==='other')unknown.push(z?'专业未评估':'전공 미평가');
+   else if(!j.majors.includes(state.major)){
+    let m=MAJORS.find(x=>x.id===state.major),related=j.majorGroups.includes(m?.group);
+    diff.push(z?(related?'专业仅部分相关':'专业不相关'):(related?'전공 부분 연관':'전공 비연관'));
+    actions.push(z?'准备目标岗位相关课程、项目或作品证据。':'희망 직무 관련 수업·프로젝트·작업물 근거를 준비하세요.');
+   }
+  }
+  if(j.degree!=='none'){
+   if(!state.graduated&&!state.studying)unknown.push(z?'学历未评估':'학력 미평가');
+   else {let need=degreeRank[j.degree],got=degreeRank[state.graduated]??-1,study=degreeRank[state.studying]??-1;
+    if(got<need){if(study>=need&&j.student){}else{diff.push((z?'学历要求':'학력 요건')+' '+(z?TXT.zh[j.degree]:TXT.ko[j.degree])+(study>=need?(z?'（仅在读，岗位不接受在读等同毕业）':'(재학 중이며 졸업 요건 미충족)'):'') );actions.push(z?'核对学历门槛与是否接受在读，优先申请符合学历的岗位。':'학력 기준과 재학생 허용 여부를 확인하고 충족하는 직무를 우선 지원하세요.');}}
+   }
+  }
+  for(const req of j.languages){
+   if(!state[req.code]){unknown.push((z?'未填写':'미입력')+langNames[req.code][locale]);continue;}
+   if(Number(state[req.code])<req.level){diff.push(langNames[req.code][locale]+' '+(z?'要求':'요구')+' '+(z?TXT.zh[['','basic','mid','high'][req.level]]:TXT.ko[['','basic','mid','high'][req.level]])+' / '+(z?'当前':'현재')+' '+(z?TXT.zh[['','basic','mid','high','native'][Number(state[req.code])]]:TXT.ko[['','basic','mid','high','native'][Number(state[req.code])]]));actions.push(z?'针对未达标的岗位语言等级制定练习与考试计划。':'부족한 직무 언어 수준에 맞춰 학습·시험 계획을 세우세요.');}
+  }
+  if(j.years>0){if(state.years==='')unknown.push(z?'正式经验未评估':'정규 경력 미평가');else if(Number(state.years)<j.years){let related=state.practice&&(state.practice===j.category||(RELATED_CATEGORIES[state.practice]||[]).includes(j.category));diff.push((z?'正式经验要求':'정규 경력 요건')+' '+j.years+(z?'年，当前':'년, 현재 ')+state.years+(z?'年':'년')+(related&&(state.intern||state.project)?(z?'（相关实践仅部分匹配）':'(관련 실습은 부분 일치)'):''));actions.push(z?'积累可证明的相关实践；实习与校园项目不能算作正式工作年限。':'증빙 가능한 실습을 쌓되 인턴·교내 프로젝트를 정규 경력으로 계산하지 마세요.');}}
+  let sc=calc(j);
+  gaps.push('• '+title+' ['+j.id+']'+(nearUsed?' ('+(z?'放宽条件：':'완화 조건: ')+mismatches(j).map(k=>TXT[locale][k]||k).join('、')+')':'')+(sc.value!==null?' · '+(z?'参考匹配度 ':'참고 매칭 점수 ')+sc.value+'%':'')+'：'+(diff.join('；')||(z?'未发现可确认的不足':'확인된 부족 항목 없음'))+(unknown.length?'；'+(z?'未评估：':'미평가: ')+unknown.join('、'):''));
+ }
+ lines.push((z?'能力差距（逐条对照本地示例职位）':'역량 차이 (로컬 예시 직무별 비교)')+':\n'+(gaps.join('\n')||(z?'• 无可比较职位':'• 비교 직무 없음')));
+ let unique=[...new Set(actions)];if(missing.length)unique.unshift(z?'先补齐未填写的关键条件，避免把未知误判为符合。':'미입력 핵심 정보를 보완해 미확인을 충족으로 오판하지 마세요.');
+ if(!unique.length)unique.push(z?'继续核对示例职位的具体要求，准备真实经历与作品证明。':'예시 직무 요건을 확인하고 실제 경험과 작업물 증빙을 준비하세요.');
+ lines.push((z?'行动建议（根据差距）':'실행 제안 (역량 차이 기준)')+':\n'+unique.map((x,i)=>(i+1)+'. '+x).join('\n'));
+ lines.push((z?'职位衔接':'채용공고 연계')+': '+(z?'返回职位推荐区查看相关示例岗位。':'채용 추천 영역에서 관련 예시 공고를 확인하세요.'));
+ lines.push(z?'注意：示例岗位要求不代表真实市场要求；匹配度不是录用概率。':'주의: 예시 직무 요건은 실제 채용시장 기준이 아니며 매칭 점수는 합격 확률이 아닙니다.');
+ return lines.join('\n\n');
+}
+function catNameLocale(id){return CATEGORIES.find(c=>c.id===id)?.name[lang]||id;}
+function clearResumeFieldErrors(){document.querySelectorAll('.assist-field [data-field-error]').forEach(x=>x.remove());document.querySelectorAll('.assist-field [aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));}
+function resumeValidation(){
+ clearResumeFieldErrors();const errors=[];
+ const add=(key,korean,message)=>{const id='assist-'+(korean?'ko-':'')+key;const input=document.getElementById(id);if(!input)return;input.setAttribute('aria-invalid','true');const msg=safeNode('span','bad',message);msg.dataset.fieldError='1';msg.id=id+'-error';input.setAttribute('aria-describedby',msg.id);input.parentElement.append(msg);errors.push(id)};
+ if(!sourceValue('name'))add('name',false,lang==='zh'?'请填写姓名。':'이름을 입력하세요.');
+ if(!['school','skills','work','internship','campus'].some(k=>sourceValue(k)))add('school',false,lang==='zh'?'请至少填写学校、技能或一项真实经历。':'학교·기술·실제 경험 중 하나 이상 입력하세요.');
+ // Do not claim a complete Korean resume while any supplied factual field lacks its counterpart.
+ for(const key of ASSIST_FIELDS){if(key==='name'||key==='contact')continue;
+  if(sourceValue(key)&&!assistantKorean[key].trim())add(key,true,lang==='zh'?'请填写与中文事实一致的韩文内容，才能生成完整双语简历。':'중국어 원문과 사실이 일치하는 한국어 내용을 입력해야 합니다.');
+  if(!sourceValue(key)&&assistantKorean[key].trim())add(key,false,lang==='zh'?'请补充对应中文原文，避免韩文新增未经核对的事实。':'한국어 내용에 대응하는 중국어 원문을 입력하세요.');
+ }
+ return errors;
+}
+async function translateText(text,sl,tl){
+  const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+sl+'&tl='+tl+'&dt=t&q='+encodeURIComponent(text);
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),9000);
+  try{
+    const r=await fetch(url,{signal:ctrl.signal});
+    if(!r.ok)throw new Error('http '+r.status);
+    const j=await r.json();
+    const out=(j[0]||[]).map(seg=>seg&&seg[0]?seg[0]:'').join('');
+    return out||null;
+  }finally{clearTimeout(timer);}
+}
+async function autoTranslate(dir){
+  const err=document.getElementById('assistError');
+  let done=0,fail=0;
+  err.textContent=A('autoTrBusy');
+  const longKeys=['work','internship','campus'];
+  for(const key of ASSIST_FIELDS){
+    if(key==='name'||key==='contact')continue;
+    const src=dir==='ko'?assistantKorean[key].trim():sourceValue(key);
+    if(!src)continue;
+    const dstEl=document.getElementById(dir==='ko'?('assist-ko-'+key):('assist-'+key));
+    if(dir==='ko'?assistantKorean[key].trim():assistantData[key].trim())continue;
+    try{
+      if(longKeys.includes(key)){
+        const lines=src.split(/\n+/);const outLines=[];
+        for(const ln of lines){const t=ln.trim();outLines.push(t?await translateText(t,dir==='ko'?'zh-CN':'ko',dir==='ko'?'ko':'zh-CN'):'');}
+        if(dir==='ko')assistantKorean[key]=outLines.join('\n');else assistantData[key]=outLines.join('\n');
+      }else{
+        const res=await translateText(src,dir==='ko'?'zh-CN':'ko',dir==='ko'?'ko':'zh-CN');
+        if(dir==='ko')assistantKorean[key]=res;else assistantData[key]=res;
+      }
+      if(dstEl)dstEl.value=dir==='ko'?assistantKorean[key]:assistantData[key];
+      done++;
+    }catch(e){fail++;}
+  }
+  if(fail){err.textContent=A('autoTrPartial').replace('{n}',String(fail));}
+  else if(done){err.textContent=A('autoTrDone');}
+  else{err.textContent=lang==='zh'?'没有需要翻译的字段（源语言为空，或目标语言已填写）。':'번역할 항목이 없습니다(원문 미입력 또는 대상 언어 이미 작성).';}
+}
+function generateAssist(kind){
+ const error=document.getElementById('assistError');if(kind==='resume'){
+  const errors=resumeValidation();if(errors.length){error.textContent=lang==='zh'?'请先完成标红字段的中韩对应内容；未完成前不会生成或覆盖简历。':'표시된 필드의 중한 대응 내용을 완성하세요. 완료 전에는 이력서를 생성하거나 덮어쓰지 않습니다.';document.getElementById(errors[0])?.focus();return;}
+ }else clearResumeFieldErrors();
+ error.textContent='';if(generated[kind]&&!confirm(A('overwrite')))return;
+ let fn={resume:resumeText,interview:interviewText,analysis:analysisText}[kind];generated[kind]={zh:fn('zh'),ko:fn('ko')};showAssistOutput();
+}
+function showAssistOutput(){let box=document.getElementById('assistOutput');if(!box)return;box.replaceChildren();let value=generated[assistantTab];if(!value)return;box.append(safeNode('p','foot',A('draft')));if(assistantTab==='resume')box.append(safeNode('p','bad',lang==='zh'?'若使用了自动翻译，译文为机器翻译结果，请人工核对语义与事实一致性。':'자동 번역을 사용했다면 기계 번역 결과이므로 의미와 사실 일치 여부를 직접 검토하세요.'));let grid=safeNode('div','assist-dual');[['zh','中文'],['ko','한국어']].forEach(([locale,label])=>{let part=safeNode('div','assist-version');part.append(safeNode('h3','',label));let area=document.createElement('textarea');area.value=value[locale];area.rows=17;area.setAttribute('aria-label',label);area.addEventListener('input',()=>{value[locale]=area.value});part.append(area);let copy=safeNode('button','secondary',A('copy'));copy.type='button';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(area.value);copy.textContent=A('copied')}catch(e){area.focus();area.select();try{const ok=document.execCommand('copy');copy.textContent=ok?A('copied'):A('copyFail')}catch(_){copy.textContent=A('copyFail')}}});part.append(copy);grid.append(part)});box.append(grid)}
+const originalTranslate=translate;translate=function(){originalTranslate();assistRender();if(window.cbRender)window.cbRender()};assistSection();
+
+/* ===== CareerBridge 신규 콘텐츠 모듈 (독립 격리) ===== */
+(function(){
+  const DICT={
+    ko:{
+      "nav.magazine":"매거진","nav.jobs":"채용 추천","nav.resume":"한중 이력서","nav.interview":"면접 준비","nav.analysis":"커리어 분석",
+      "hero.ctaJobs":"채용정보 바로가기","hero.ctaMag":"매거진 보기",
+      "mag.title":"CareerBridge 매거진","mag.sub":"취업 정보와 실제 경험을 공유하는 디지털 콘텐츠","mag.read":"읽기","mag.pending":"콘텐츠 준비 중",
+      "vid.title":"매거진 영상","vid.sub":"유튜브 영상을 사이트 내에서 바로 재생합니다","vid.source":"원본 영상",
+      "news.title":"한·중 취업 정보 카드뉴스","news.sub":"채용 문화와 준비 체크리스트","news.more":"자세히 보기",
+      "cat.class":"1분 취업 클래스","cat.interview":"한·중 청년 인터뷰","cat.vlog":"글로벌 직장인 VLOG","cat.news":"취업 카드뉴스"
+    },
+    zh:{
+      "nav.magazine":"杂志","nav.jobs":"职位推荐","nav.resume":"双语简历","nav.interview":"面试准备","nav.analysis":"职业分析",
+      "hero.ctaJobs":"查看职位","hero.ctaMag":"浏览杂志",
+      "mag.title":"CareerBridge 杂志","mag.sub":"分享求职信息与真实经验的数字内容","mag.read":"阅读","mag.pending":"内容准备中",
+      "vid.title":"杂志视频","vid.sub":"在站内直接播放 YouTube 视频","vid.source":"原视频",
+      "news.title":"中韩求职图文资讯","news.sub":"招聘文化与准备清单","news.more":"查看详情",
+      "cat.class":"一分钟求职课堂","cat.interview":"中韩青年访谈","cat.vlog":"全球职场VLOG","cat.news":"求职资讯"
+    }
+  };
+  const cur=()=>(typeof lang!=='undefined'&&lang==='zh')?'zh':'ko';
+  const t=k=>DICT[cur()][k]||k;
+  const tr=p=>p?(p[cur()]||p.ko||p.zh||''):'';
+
+  const SLIDES=[
+    {img:"https://aka.doubaocdn.com/l/3t5ScErMIG",alt:{ko:"서울 한강 야경",zh:"首尔汉江夜景"}},
+    {img:"https://aka.doubaocdn.com/l/OAhmn4JeR2",alt:{ko:"상하이 푸둥 전경",zh:"上海浦东全景"}},
+    {img:"https://images.pexels.com/photos/3183162/pexels-photo-3183162.jpeg?w=1600",alt:{ko:"태블릿과 노트에 이력서 정리",zh:"用平板与笔记本整理简历"}},
+    {img:"https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?w=1600",alt:{ko:"회의 테이블 의견 교환",zh:"会议桌前交流"}},
+    {img:"https://images.pexels.com/photos/4065529/pexels-photo-4065529.jpeg?w=1600",alt:{ko:"미래를 바라보는 직장인",zh:"眺望未来的职场人"}}
+  ];
+
+  const POSTS=[
+    {id:1,cat:"class",status:"ready",title:{ko:"한국 기업 면접 자주 나오는 질문 Top 5",zh:"韩国企业面试高频问题 Top 5"},summary:{ko:"자기소개, 지원 동기, 입사 후 포부, 갈등 경험, 한국어 역량 중심 준비법.",zh:"围绕自我介绍、应聘动机、入职规划、冲突经历与韩语能力整理准备方法。"},img:"https://images.pexels.com/photos/3183152/pexels-photo-3183152.jpeg?w=1200",read:{ko:"3분",zh:"3 分钟"},detail:{ko:["자기소개(30~60초): 먼저 이름·전공·지원 직무를 밝히고, 왜 적합한지 실제 경험으로 한 단락에 담아 설명하세요. 이력서를 그대로 읽지 마세요.","지원 동기: 왜 이 기업·이 직무인지, 기업의 사업 방향과 본인의 관심·역량을 연결해 설명하세요.","입사 후 포부: 단기에는 배우고 적응하는 데 집중하고, 중기에는 맡고 싶은 구체적 업무를 제시하세요. 추상적인 구호는 피하세요.","갈등·위기 경험: STAR(상황·과제·행동·결과)로 실제 사례를 설명하고, 소통·해결·복기한 과정을 강조하세요.","한국어·다문화 역량: TOPIK 급수와 실제 의사소통 수준을 적고, 한국어로 짧게 답할 수 있는 문단을 미리 준비하세요."],zh:["自我介绍（30–60 秒）：先报姓名、专业与目标岗位，再用一段真实经历说明为何适合，不要照背简历全文。","应聘动机：说明为什么选择这家企业与这个岗位，把企业业务方向和本人兴趣、能力连接起来。","入职后规划：短期先学习适应、尽快融入，中期希望承担的具体任务是什么，避免空泛口号。","困难或冲突经历：用 STAR（情境、任务、行动、结果）讲一个真实案例，重点说自己如何沟通、解决并复盘。","韩语与跨文化能力：写明 TOPIK 等级与实际沟通水平，准备一个可用韩语简短作答的段落，体现协作准备。"]}},
+    {id:2,cat:"class",status:"ready",title:{ko:"중국과 한국 이력서 작성법 차이",zh:"中韩简历写法差异对比"},summary:{ko:"사진, 학력 순서, 스킬 표현, 프로젝트 경험 강조 방식 차이.",zh:"对比照片、学历顺序、技能表述与项目经验强调方式的差异。"},img:"https://images.pexels.com/photos/3183162/pexels-photo-3183162.jpeg?w=1200",read:{ko:"4분",zh:"4 分钟"},detail:{ko:["사진: 한국 이력서에는 보통 정장 증명사진을 사용합니다. 중국 이력서에도 증명사진을 많이 쓰지만 일부 인터넷 기업은 경험을 더 중시하니 채용 요강을 따르세요.","학력 순서: 한국은 최근 학력부터 거꾸로 적는 경우가 많고, 중국은 입학 연도 순으로 쓰는 경우가 많습니다. 지원 양식을 확인하세요.","기술 표현: 한국은 자기소개서에 서술식으로 쓰는 경우가 많고, 중국 이력서는 도구·자격증·프로젝트를 항목별로 나열하는 편입니다. 어느 쪽이든 구체적으로 증거를 드러내세요.","프로젝트 경험: 중국 이력서는 정량적 성과를, 한국 이력서는 직무와의 연관성을 강조합니다. 역할·행동·결과를 모두 적으세요.","형식·이중 언어: 한중 버전은 제출 전 문장별로 의미를 대조하고, 회사가 준 양식의 항목을 임의로 바꾸지 마세요."],zh:["照片：韩国简历（이력서）通常使用正装证件照；中国简历也常用证件照，但部分互联网岗位更看重经历，按招聘方要求选择。","学历顺序：韩国多由最近学历往前倒序撰写；中国常按入学时间从早到晚排列，以目标公司模板为准。","技能表述：韩国常在 자기소개서（自我介绍书）中叙述式表达；中国简历多用要点罗列工具、证书与项目，两种方式都要具体、可验证。","项目经验：中国简历强调可量化成果；韩国简历强调与岗位的关联，两边都应写清角色、行动与结果。","格式与双语：提交中韩双语版本前逐句核对语义；遵守目标公司提供的表格模板，不要自行增删栏目。"]}},
+    {id:3,cat:"news",status:"ready",title:{ko:"외국인 유학생 취업 비자 · 필요 서류 체크리스트",zh:"外国留学生就业签证与材料清单"},summary:{ko:"비자 종류, 발급 절차, 준비 서류를 국가별로 정리한 체크리스트.",zh:"按国家整理签证类型、办理流程与材料的清单。"},img:"https://images.pexels.com/photos/3184357/pexels-photo-3184357.jpeg?w=1200",read:{ko:"5분",zh:"5 分钟"},detail:{ko:["비자 종류 확인: 한국 취업은 활동 자격에 맞는 비자(예: E-7 특정활동 등)를 신청하고, 중국 취업은 외국인 중국 취업 허가와 취업 비자 절차를 따릅니다. 최신 공고를 확인하세요.","기본 서류: 여권, 증명사진, 졸업(또는 재학) 증명서, 성적증명서, 언어 성적 증명, 인턴·관련 경력 증명을 준비하세요.","채용 서류: 보통 근로계약서 또는 회사의 채용·초청 자료가 필요하며, 고용주가 함께 준비합니다.","신청 절차: 한국은 출입국·외국인청 홈페이지와 창구를 이용하고, 중국은 취업 허가·거류 허가 절차에 따르며 시간을 넉넉히 확보하세요.","주의: 정책과 서류 요건은 갱신되므로 최종은 양국 공식 발표를 따르고, 이 목록은 일반 참고입니다."],zh:["确认签证类型：在韩就业按资格申请对应签证（如 E-7 特定活动等），在华就业按外国人来华工作许可与工作签证流程办理，以官方公告为准。","基础材料：护照、证件照、毕业（或在读）证明、成绩单、语言成绩证明、实习或相关经历证明。","聘用材料：通常需要聘用合同，或由公司出具的录用通知、邀请材料，由雇主配合提供。","办理流程：在韩可通过 출입국·외국인청（出入境·外国人厅）官网与窗口办理；在华按工作许可、居留许可流程办理，并预留充足时间。","注意：政策与材料要求会更新，最终以两国官方最新发布为准，本清单仅为一般参考。"]}},
+    {id:4,cat:"news",status:"ready",title:{ko:"한·중 직장 문화 비교: 의사소통과 회의",zh:"中韩职场文化对比：沟通与会议"},summary:{ko:"보고 문화, 의사결정 속도, 회의 진행 방식 차이를 일반 참고 사례로 정리.",zh:"以一般参考案例梳理汇报文化、决策速度与会议方式的差异。"},img:"https://images.pexels.com/photos/3184338/pexels-photo-3184338.jpeg?w=1200",read:{ko:"3분",zh:"3 分钟"},detail:{ko:["보고 문화: 한국 직장은 위계와 정식 보고를 중시하고 진행 상황을 수시로 보고하는 문화가 있습니다. 중국 직장은 결과와 공유를 더 중시하며 비교적 직접적으로 소통합니다.","의사결정 속도: 한국은 단계별 확인과 합의가 필요한 경우가 많고, 중국 기업(특히 인터넷 기업)은 반복 속도가 빠르고 결정 주기가 짧습니다.","회의 방식: 한국 회의는 예의와 발언 순서를 중시하고 회의 후 확인 절차가 있는 경우가 많습니다. 중국 회의는 효율적 토론과 역할 분담 위주이며, 할 일을 기록해 팔로우업합니다.","소통 어조: 한국 동료에게는 존댓말과 호칭을 신경 쓰고, 중국 팀에서는 의견을 더 직접적으로 말할 수 있으나 상대를 존중하고 이해를 확인하세요.","참고: 한 회사의 방식을 한국 또는 중국 기업 전체의 대표로 단정하지 말고, 입사 전에 해당 회사의 규범을 먼저 확인하세요."],zh:["汇报文化：韩国职场重视层级与正式报告（보고），习惯及时向上级汇报进展；中国职场更看重结果与同步，沟通方式相对直接。","决策速度：韩国决策常需逐层确认、达成共识；中国企业尤其互联网公司迭代快、决策周期短，按公司风格调整。","会议方式：韩国会议注重礼节与发言顺序，会后常有书面确认；中国会议多为高效讨论与分工，记录待办并跟进。","沟通语气：对韩国同事注意敬语与称谓；在中国团队可更直接表达观点，但都应尊重对方、确认理解。","提示：不要把某一家公司的做法当作整个韩国或中国企业的代表，入职前先了解本公司具体规范。"]}},
+    {id:5,cat:"interview",status:"pending",title:{ko:"한국 취업을 준비하는 중국인 유학생 인터뷰",zh:"在韩求职中国留学生访谈"},summary:{ko:"촬영 및 인터뷰 콘텐츠를 준비 중입니다.",zh:"访谈内容正在准备中。"},img:"https://images.pexels.com/photos/3184641/pexels-photo-3184641.jpeg?w=1200",read:{ko:"준비 중",zh:"准备中"}},
+    {id:6,cat:"interview",status:"pending",title:{ko:"중국 취업을 준비하는 한국 대학생 인터뷰",zh:"在华求职韩国大学生访谈"},summary:{ko:"촬영 및 인터뷰 콘텐츠를 준비 중입니다.",zh:"访谈内容正在准备中。"},img:"https://images.pexels.com/photos/3183157/pexels-photo-3183157.jpeg?w=1200",read:{ko:"준비 중",zh:"准备中"}},
+    {id:7,cat:"vlog",status:"pending",title:{ko:"한국 기업에서 일하는 외국인 직장인의 하루",zh:"在韩外企职员的一天 VLOG"},summary:{ko:"자체 촬영 VLOG를 준비 중입니다.",zh:"自制 VLOG 正在拍摄中。"},img:"https://images.pexels.com/photos/4491461/pexels-photo-4491461.jpeg?w=1200",read:{ko:"준비 중",zh:"准备中"}},
+    {id:8,cat:"vlog",status:"pending",title:{ko:"중국 기업에서 일하는 한국인 직장인의 하루",zh:"在华韩籍职员的一天 VLOG"},summary:{ko:"자체 촬영 VLOG를 준비 중입니다.",zh:"自制 VLOG 正在准备中。"},img:"https://images.pexels.com/photos/3184357/pexels-photo-3184357.jpeg?w=1200",read:{ko:"준비 중",zh:"准备中"}}
+  ];
+
+  const VIDEOS=[
+    {id:1,youtubeId:"EHwsEN438zY",ratio:"wide",title:{ko:"영상 ① · 한중 취업 관련",zh:"视频① · 中韩求职相关"},source:"https://youtu.be/EHwsEN438zY?si=X1WfuYP0qRJs4GbS",summary:{ko:"유튜브 영상을 사이트 내 팝업으로 재생합니다.",zh:"在站内弹窗中播放该 YouTube 视频。"}},
+    {id:2,youtubeId:"bUNmVESdj44",ratio:"tall",title:{ko:"숏폼 영상 ②",zh:"短视频 ②"},source:"https://youtube.com/shorts/bUNmVESdj44?si=16nh7CtuZWBRLA4u",summary:{ko:"세로형 Shorts 영상입니다.",zh:"竖屏 Shorts 视频。"}},
+    {id:3,youtubeId:"zJftVJ8Tdi8",ratio:"tall",title:{ko:"숏폼 영상 ③",zh:"短视频 ③"},source:"https://youtube.com/shorts/zJftVJ8Tdi8?si=5hEvr8oJUCqVPHlN",summary:{ko:"세로형 Shorts 영상입니다.",zh:"竖屏 Shorts 视频。"}}
+  ];
+
+  const NEWS=[
+    {id:1,title:{ko:"한중 이력서 준비 포인트",zh:"中韩双语简历准备要点"},summary:{ko:"이력서 구조, 사진, 학력 순서, 기술 표현, 프로젝트 경험을 점검하세요.",zh:"核对简历结构、照片、学历顺序、技能表述与项目经历。"},detail:{ko:["사진: 일반적으로 정장 또는 단정한 증명사진을 사용하며, 국가별 관행을 확인하세요.","학력 순서: 한국은 보통 최근 학력부터, 중국은 입학 연도 순으로 적는 경우가 많아 지원 양식을 따르세요.","기술 표현: 모호한 단어 대신 도구·프레임워크·수준을 구체적으로 적으세요.","프로젝트 경험: 역할, 수행한 일, 정량적 성과를 STAR 방식으로 정리하세요.","중한 대응: 제출 전에 양국어 문장의 의미와 사실이 일치하는지 직접 대조하세요."],zh:["照片：通常使用正装或整洁证件照，按目标国家惯例选择。","学历顺序：韩国多由最近学历往前写，中国常按入学年份排列，以招聘方格式为准。","技能表述：用具体工具、框架与水平代替笼统形容词。","项目经历：用 STAR 方式写清角色、所做之事与可量化成果。","中韩对应：提交前逐句对照两种语言，确认语义与事实一致。"]}},
+    {id:2,title:{ko:"면접 빈출 질문과 답변 틀",zh:"面试高频问题与回答框架"},summary:{ko:"자기소개, 지원 동기, 강점, 경험, 단점, 역질문을 준비하세요.",zh:"准备自我介绍、应聘动机、优势、经历、缺点与反问。"},detail:{ko:["자기소개(30~60초): 지원 직무와 연결되는 강점과 실제 경험을 먼저 제시하세요.","지원 동기: 왜 이 직무·이 기업인지, 본인의 목표와 연결해 설명하세요.","강점과 근거: 강점 하나를 실제 사례와 수치로 뒷받침하세요.","경험 질문: 상황·과제·행동·결과(STAR) 순으로 답변하세요.","단점: 개선하려는 노력과 함께 솔직하게 제시하세요.","역질문: 담당 업무, 팀 협업, 성장 기회에 대해 질문할 내용을 준비하세요."],zh:["自我介绍（30–60 秒）：先给出与目标岗位相关的优势和真实经历。","应聘动机：说明为何选择该岗位与企业，并与个人目标相连。","优势与依据：用真实案例和数据支撑一项优势。","经历问题：按情境、任务、行动、结果（STAR）作答。","缺点：如实说明，并附上正在改进的努力。","反问：准备好询问工作职责、团队协作与成长机会。"]}},
+    {id:3,title:{ko:"유학생 취업 비자 · 필요 서류 체크리스트",zh:"留学生就业签证与材料清单"},summary:{ko:"비자 종류, 발급 절차, 준비 서류를 국가별 공고에서 확인하세요.",zh:"按官方公告核对签证类型、办理流程与材料。"},detail:{ko:["비자 종류: 취업비자·구직비자 등 목적에 맞는 종류를 확인하세요.","기본 서류: 여권, 사진, 졸업(예정) 증명서, 성적증명서, 경력·인턴 증명을 준비하세요.","초청·채용 관련: 채용 계약 또는 회사 측 초청 자료가 필요할 수 있습니다.","신청 절차: 관공서·비자 센터의 최신 공고와 서류 제출 방식을 확인하세요.","주의: 최종 요건은 국가별 공식 발표를 따르며, 이 자료는 일반 참고입니다."],zh:["签证类型：确认就业签证、求职签证等与目的相符的类别。","基础材料：护照、照片、毕业（在读）证明、成绩单、实习/经历证明。","聘用材料：可能需要聘用合同或公司出具的邀请材料。","办理流程：查阅官方机关/签证中心的最新公告与提交方式。","注意：最终要求以各国官方发布为准，本资料仅供一般参考。"]}},
+    {id:4,title:{ko:"언어 능력 준비와 증명",zh:"语言能力准备与证明"},summary:{ko:"한국어·중국어·영어 능력과 공인 증명을 미리 정리하세요.",zh:"提前整理韩语、中文、英语能力与官方证明。"},detail:{ko:["한국어: TOPIK 급수와 활용 가능 수준을 기록하세요.","중국어: HSK 급수와 회화·작문 수준을 구분해 적으세요.","영어: CEFR 등급 또는 공인 시험 점수를 기재하세요.","증명서: 유효기간과 발급처를 확인하고, 지원 전 재발급 여부를 점검하세요.","실전: 면접에서는 간결하고 명확하게 의견을 전달하는 연습을 하세요."],zh:["韩语：记录 TOPIK 等级与可运用水平。","中文：区分 HSK 等级与口语、写作水平。","英语：填写 CEFR 等级或官方考试分数。","证明材料：核对有效期与出具机构，投递前确认是否需要重发。","实战：练习在面试中简洁清晰地表达观点。"]}},
+    {id:5,title:{ko:"구직 채널과 지원 준비",zh:"求职渠道与投递准备"},summary:{ko:"플랫폼, 포트폴리오, 지원 시기와 팔로업을 정리하세요.",zh:"梳理平台、作品集、投递时机与跟进节奏。"},detail:{ko:["채널: 국내외 채용 플랫폼, 학교 취업처, 지인 추천을 함께 활용하세요.","포트폴리오: 프로젝트·과제·작업물을 링크나 파일로 정리하세요.","지원 시기: 채용 공고의 마감과 전형 일정을 캘린더에 기록하세요.","맞춤화: 기업·직무에 맞춰 자기소개와 경험 문구를 조정하세요.","팔로업: 제출 후 일정 기간이 지나면 진행 상황을 예의 있게 확인하세요."],zh:["渠道：结合国内外招聘平台、学校就业部门与熟人推荐。","作品集：把项目、课题与作品整理成链接或文件。","投递时机：把招聘截止日期与流程节点记入日历。","定制化：根据企业与岗位调整自我介绍和经历表述。","跟进：提交后经过一段时间，礼貌地询问进展。"]}}
+  ];
+
+  function cEl(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+  function catLabel(id){return t("cat."+id);}
+
+  function renderStatic(){
+    document.querySelectorAll("[data-cb]").forEach(el=>{el.textContent=t(el.dataset.cb);});
+  }
+
+  function renderPosts(){
+    const mount=document.getElementById("cbPostGrid");if(!mount)return;mount.replaceChildren();
+    const posts=POSTS.slice(0,4);
+    posts.forEach(p=>{
+      const card=cEl("article","cb-post");
+      const thumb=cEl("div","cb-post-thumb");const img=cEl("img");img.src=p.img;img.alt=tr(p.title);img.loading="lazy";thumb.append(img);card.append(thumb);
+      const body=cEl("div","cb-post-body");
+      body.append(cEl("h3","",tr(p.title)));
+      body.append(cEl("p","",tr(p.summary)));
+      const foot=cEl("div","cb-post-foot");
+      foot.append(cEl("span","",catLabel(p.cat)));
+      if(p.status==="pending")foot.append(cEl("span","cb-pending",t("mag.pending")));
+      else{foot.append(cEl("span","",t("mag.read")+" · "+tr(p.read)));card.classList.add("cb-post-ready");card.addEventListener("click",()=>openPost(p));}
+      body.append(foot);card.append(body);mount.append(card);
+    });
+  }
+
+  function renderVideos(){
+    const grid=document.getElementById("cbVideoGrid");if(!grid)return;grid.replaceChildren();
+    VIDEOS.forEach(v=>{
+      const card=cEl("article","cb-video-card "+v.ratio);
+      const thumb=cEl("div","cb-video-thumb");
+      const img=cEl("img");img.src="https://img.youtube.com/vi/"+v.youtubeId+"/hqdefault.jpg";img.alt=tr(v.title);img.loading="lazy";img.addEventListener("error",()=>{img.style.display="none";});thumb.append(img);
+      const play=cEl("button","cb-play");play.type="button";play.setAttribute("aria-label","play");
+      play.addEventListener("click",()=>openVideo(v));thumb.append(play);card.append(thumb);
+      const info=cEl("div","cb-video-info");
+      info.append(cEl("h3","",tr(v.title)));
+      const meta=cEl("div","cb-video-meta");meta.append(cEl("span","",tr(v.summary)));info.append(meta);
+      card.append(info);grid.append(card);
+    });
+  }
+
+  function renderNews(){
+    const grid=document.getElementById("cbNewsGrid");if(!grid)return;grid.replaceChildren();
+    NEWS.forEach(n=>{
+      const card=cEl("div","cb-news-card");
+      card.append(cEl("h3","",tr(n.title)));
+      card.append(cEl("p","",tr(n.summary)));
+      card.append(cEl("span","cb-news-more",t("news.more")+" →"));
+      card.addEventListener("click",()=>openNews(n));
+      grid.append(card);
+    });
+  }
+
+  /* 뷰 전환 (페이지 분할) */
+  const VIEWS=["magazine","jobs","resume","interview","analysis"];
+  function showView(name){
+    if(!VIEWS.includes(name))name="magazine";
+    document.querySelectorAll(".cb-view").forEach(v=>v.classList.toggle("active",v.dataset.view===name));
+    document.querySelectorAll("#cbNav a").forEach(a=>a.classList.toggle("active",a.dataset.nav===name));
+    assistantTab=(name==="resume"||name==="interview"||name==="analysis")?name:"jobs";
+    assistRender();
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  /* 슬라이드쇼 */
+  let idx=0,timer=null,playing=true;
+  function initSlides(){
+    const wrap=document.getElementById("cbSlides");if(!wrap)return;
+    wrap.replaceChildren();
+    SLIDES.forEach((s,i)=>{
+      const d=cEl("div","cb-slide"+(i===0?" active":""));
+      d.style.backgroundImage='url("'+s.img+'")';d.setAttribute("role","img");d.setAttribute("aria-label",tr(s.alt));wrap.append(d);
+    });
+    const dots=document.getElementById("cbDots");if(dots){dots.replaceChildren();SLIDES.forEach((_,i)=>dots.append(cEl("span",i===0?"active":"")));}
+    timer=setInterval(nextSlide,3000);
+    const playBtn=document.getElementById("cbPlay");
+    if(playBtn)playBtn.addEventListener("click",()=>{
+      playing=!playing;
+      if(playing){timer=setInterval(nextSlide,3000);playBtn.textContent="⏸";}
+      else{clearInterval(timer);playBtn.textContent="▶";}
+    });
+  }
+  function nextSlide(){
+    const slides=document.querySelectorAll("#cbSlides .cb-slide");const dots=document.querySelectorAll("#cbDots span");
+    if(!slides.length)return;
+    slides[idx].classList.remove("active");if(dots[idx])dots[idx].classList.remove("active");
+    idx=(idx+1)%slides.length;
+    slides[idx].classList.add("active");if(dots[idx])dots[idx].classList.add("active");
+  }
+
+  /* 영상 팝업 */
+  function openVideo(v){
+    const backdrop=document.getElementById("cbPopupBackdrop");
+    const body=document.getElementById("cbPopupBody");
+    document.getElementById("cbPopupTitle").textContent=tr(v.title);
+    body.innerHTML='<iframe src="https://www.youtube.com/embed/'+v.youtubeId+'?rel=0" title="'+tr(v.title)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><div class="cb-popup-meta"><span>'+t("vid.source")+': '+(v.source?"<a href='"+v.source+"' target='_blank' rel='noopener'>"+v.source+"</a>":"—")+"</span><span>"+tr(v.summary)+"</span></div>";
+    backdrop.classList.add("open");
+  }
+
+  /* 뉴스 상세 팝업 */
+  function openNews(n){
+    const backdrop=document.getElementById("cbPopupBackdrop");
+    const body=document.getElementById("cbPopupBody");
+    document.getElementById("cbPopupTitle").textContent=tr(n.title);
+    const list=cEl("div","cb-news-detail");
+    const ul=cEl("ul");
+    (n.detail[cur()]||[]).forEach(item=>ul.append(cEl("li","",item)));
+    list.append(ul);
+    body.replaceChildren(list);
+    backdrop.classList.add("open");
+  }
+
+  /* 매거진 글 상세 팝업 */
+  function openPost(p){
+    const backdrop=document.getElementById("cbPopupBackdrop");
+    const body=document.getElementById("cbPopupBody");
+    document.getElementById("cbPopupTitle").textContent=tr(p.title);
+    const list=cEl("div","cb-news-detail");
+    const intro=cEl("p","cb-post-intro",tr(p.summary));intro.style.color="#536985";intro.style.lineHeight="1.7";list.append(intro);
+    const ul=cEl("ul");
+    (p.detail[cur()]||[]).forEach(item=>ul.append(cEl("li","",item)));
+    list.append(ul);
+    body.replaceChildren(list);
+    backdrop.classList.add("open");
+  }
+
+  function closePopup(){document.getElementById("cbPopupBackdrop").classList.remove("open");}
+
+  document.addEventListener("DOMContentLoaded",()=>{
+    initSlides();window.cbRender();
+    const close=document.getElementById("cbPopupClose");if(close)close.addEventListener("click",closePopup);
+    const bd=document.getElementById("cbPopupBackdrop");if(bd)bd.addEventListener("click",e=>{if(e.target===bd)closePopup();});
+    document.querySelectorAll("#cbNav a").forEach(a=>{
+      a.addEventListener("click",e=>{e.preventDefault();showView(a.dataset.nav);history.replaceState(null,"","#"+a.dataset.nav);});
+    });
+    const start=location.hash.replace("#","");
+    if(VIEWS.includes(start))showView(start);else showView("magazine");
+    window.addEventListener("hashchange",()=>{const m=location.hash.replace("#","");if(VIEWS.includes(m))showView(m);});
+  });
+
+  window.cbRender=function(){renderStatic();renderPosts();renderVideos();renderNews();};
+})();
+</script><!-- ========== 管理员后台面板 ========== -->
+<div style="margin:30px auto;max-width:1100px;border:1px solid #ccc;padding:20px;border-radius:12px;">
+  <h2>🔐 管理后台</h2>
+  <div id="admin-login">
+    <input type="password" id="admin-pwd" placeholder="输入管理员密码" style="padding:8px;width:250px;">
+    <button onclick="adminLogin()" style="padding:8px 16px;margin-left:8px;">登录</button>
+  </div>
+  <div id="admin-panel" style="display:none;">
+    <div style="display:flex;gap:10px;margin:15px 0;">
+      <button onclick="switchTab('magTab')">杂志管理</button>
+      <button onclick="switchTab('jobTab')">职位管理</button>
+      <button onclick="switchTab('videoTab')">视频管理</button>
+    </div>
+
+    <!-- 杂志 -->
+    <div id="magTab" class="tab">
+      <h3>新增杂志文章</h3>
+      <input type="text" id="magTitle" placeholder="标题" style="width:100%;padding:8px;margin:6px 0;">
+      <textarea id="magContent" rows="6" placeholder="正文内容（支持中韩双语）" style="width:100%;padding:8px;"></textarea>
+      <button onclick="addMagazine()" style="margin:8px 0;">提交新增</button>
+      <div id="magList"></div>
+    </div>
+
+    <!-- 职位 -->
+    <div id="jobTab" class="tab" style="display:none;">
+      <h3>新增职位</h3>
+      <input type="text" id="jobTitle" placeholder="职位名称" style="width:100%;padding:8px;margin:6px 0;">
+      <input type="text" id="jobCompany" placeholder="公司" style="width:100%;padding:8px;margin:6px 0;">
+      <input type="text" id="jobLoc" placeholder="地点" style="width:100%;padding:8px;margin:6px 0;">
+      <input type="text" id="jobSalary" placeholder="薪资" style="width:100%;padding:8px;margin:6px 0;">
+      <input type="text" id="jobLink" placeholder="详情链接" style="width:100%;padding:8px;margin:6px 0;">
+      <button onclick="addJob()" style="margin:8px 0;">提交新增</button>
+      <div id="jobList"></div>
+    </div>
+
+    <!-- 视频 -->
+    <div id="videoTab" class="tab" style="display:none;">
+      <h3>新增Youtube视频</h3>
+      <input type="text" id="videoTitle" placeholder="视频标题" style="width:100%;padding:8px;margin:6px 0;">
+      <input type="text" id="videoUrl" placeholder="youtube / shorts 链接" style="width:100%;padding:8px;margin:6px 0;">
+      <input type="text" id="videoDesc" placeholder="简介文字" style="width:100%;padding:8px;margin:6px 0;">
+      <button onclick="addVideo()" style="margin:8px 0;">提交新增</button>
+      <div id="videoList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = "https://careerbridge-api.icey0921.workers.dev";
+const ADMIN_PASS = "admin123";
+
+function adminLogin(){
+  const p = document.getElementById("admin-pwd").value;
+  if(p === ADMIN_PASS){
+    document.getElementById("admin-login").style.display="none";
+    document.getElementById("admin-panel").style.display="block";
+    loadMag();loadJobs();loadVideos();
+  }else alert("密码错误");
+}
+function switchTab(id){
+  document.querySelectorAll(".tab").forEach(t=>t.style.display="none");
+  document.getElementById(id).style.display="block";
+}
+
+// 杂志
+async function loadMag(){
+  const res = await fetch(API_BASE+"/api/magazine");
+  const arr = await res.json();
+  let html = "<hr><h4>已有列表（点击删除）</h4>";
+  arr.forEach(i=>{
+    html += `<div style="padding:6px;border-bottom:1px solid #eee;">${i.title} <button onclick="delMag(${i.id})">删除</button></div>`;
+  })
+  document.getElementById("magList").innerHTML = html;
+}
+async function addMagazine(){
+  const title = document.getElementById("magTitle").value;
+  const content = document.getElementById("magContent").value;
+  await fetch(API_BASE+"/api/magazine",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({title,content})
+  })
+  loadMag();alert("添加成功");
+}
+async function delMag(id){
+  if(!confirm("确认删除？"))return;
+  await fetch(API_BASE+`/api/magazine/${id}`,{method:"DELETE"});
+  loadMag();
+}
+
+// 职位
+async function loadJobs(){
+  const res = await fetch(API_BASE+"/api/jobs");
+  const arr = await res.json();
+  let html = "<hr><h4>已有列表</h4>";
+  arr.forEach(i=>{
+    html += `<div style="padding:6px;border-bottom:1px solid #eee;">${i.title} | ${i.company} <button onclick="delJob(${i.id})">删除</button></div>`;
+  })
+  document.getElementById("jobList").innerHTML = html;
+}
+async function addJob(){
+  const data = {
+    title:document.getElementById("jobTitle").value,
+    company:document.getElementById("jobCompany").value,
+    location:document.getElementById("jobLoc").value,
+    salary:document.getElementById("jobSalary").value,
+    link:document.getElementById("jobLink").value
+  };
+  await fetch(API_BASE+"/api/jobs",{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)
+  })
+  loadJobs();alert("添加成功");
+}
+async function delJob(id){
+  if(!confirm("确认删除？"))return;
+  await fetch(API_BASE+`/api/jobs/${id}`,{method:"DELETE"});
+  loadJobs();
+}
+
+// 视频
+async function loadVideos(){
+  const res = await fetch(API_BASE+"/api/videos");
+  const arr = await res.json();
+  let html = "<hr><h4>已有列表</h4>";
+  arr.forEach(i=>{
+    html += `<div style="padding:6px;border-bottom:1px solid #eee;">${i.title} <button onclick="delVideo(${i.id})">删除</button></div>`;
+  })
+  document.getElementById("videoList").innerHTML = html;
+}
+async function addVideo(){
+  const data = {
+    title:document.getElementById("videoTitle").value,
+    yt_url:document.getElementById("videoUrl").value,
+    desc:document.getElementById("videoDesc").value
+  };
+  await fetch(API_BASE+"/api/videos",{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)
+  })
+  loadVideos();alert("添加成功");
+}
+async function delVideo(id){
+  if(!confirm("确认删除？"))return;
+  await fetch(API_BASE+`/api/videos/${id}`,{method:"DELETE"});
+  loadVideos();
+}
+</script>
+
+</body></html>
