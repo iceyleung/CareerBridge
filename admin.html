@@ -46,9 +46,33 @@ textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,Consolas,mon
 .note{font-size:12.5px;color:var(--mut);line-height:1.7;margin-top:10px}
 .hidden{display:none!important}
 a{color:var(--blue)}
+.auth-mask{position:fixed;inset:0;background:#0e2a52e6;display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.auth-box{background:#fff;border-radius:16px;padding:26px 28px;width:min(400px,100%);box-shadow:0 18px 50px #0006}
+.auth-box h2{margin:0 0 8px;font-size:20px}
+.auth-box p{font-size:13px;color:var(--mut);margin:0 0 14px;line-height:1.6}
+.auth-box input{width:100%;padding:10px 12px;border:1px solid #c5d5ea;border-radius:9px;font:inherit;margin-bottom:6px}
+.mat-group{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px}
+.mat-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.mat-head label{font-weight:700;font-size:14px}
+.mat-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-bottom:12px}
+.mat-form .btnrow{grid-column:1/-1}
+.mat-sub{grid-column:1/-1;font-weight:700;font-size:13px;color:var(--blue-d);margin:4px 0 2px}
+.mat-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;grid-column:1/-1}
+.mat-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;grid-column:1/-1}
+.mat-list{display:flex;flex-direction:column;gap:8px}
+@media(max-width:680px){.mat-form,.mat-grid4,.mat-grid3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
+<div id="authMask" class="auth-mask">
+  <div class="auth-box">
+    <h2 data-a="authTitle">管理后台登录</h2>
+    <p data-a="authHint">请输入管理密码（演示默认 cb2026，可在站点设置中修改）</p>
+    <input type="password" id="authPass" placeholder="••••••••" autocomplete="off">
+    <div class="btnrow"><button class="btn" id="authSubmit" type="button" data-a="authEnter">进入后台</button></div>
+    <div class="msg" id="authMsg"></div>
+  </div>
+</div>
 <header>
   <div><h1 data-a="title">CareerBridge 管理后台</h1><div class="sub" data-a="subtitle">课程演示 · 云端内容管理（D1）· 无登录鉴权，任何人可写，仅供演示</div></div>
   <button class="langbtn" id="langBtn" type="button">中文</button>
@@ -63,6 +87,7 @@ a{color:var(--blue)}
   <div class="tabs" id="tabs">
     <button data-tab="dash" class="active" data-a="tabDash">站点看板</button>
     <button data-tab="content" data-a="tabContent">内容管理</button>
+    <button data-tab="material" data-a="tabMaterial">素材库</button>
     <button data-tab="tools" data-a="tabTools">工具集合</button>
     <button data-tab="settings" data-a="tabSettings">站点设置</button>
   </div>
@@ -77,6 +102,15 @@ a{color:var(--blue)}
       <div class="stat"><div class="num" id="stPending">–</div><div class="lab" data-a="stPending">待上线 pending</div></div>
       <div class="stat"><div class="num" id="stVideos">–</div><div class="lab" data-a="stVideos">视频数</div></div>
       <div class="stat"><div class="num" id="stNews">–</div><div class="lab" data-a="stNews">图文资讯数</div></div>
+      <div class="stat"><div class="num" id="stInterview">–</div><div class="lab" data-a="stInterview">面试素材数</div></div>
+      <div class="stat"><div class="num" id="stAnalysis">–</div><div class="lab" data-a="stAnalysis">分析模板数</div></div>
+      <div class="stat"><div class="num" id="stResume">–</div><div class="lab" data-a="stResume">简历范文数</div></div>
+      <div class="stat"><div class="num" id="stMentors">–</div><div class="lab" data-a="stMentors">前辈数</div></div>
+      <div class="stat"><div class="num" id="stFaqs">–</div><div class="lab" data-a="stFaqs">FAQ 数</div></div>
+      <div class="stat"><div class="num" id="stDocs">–</div><div class="lab" data-a="stDocs">资料数</div></div>
+      <div class="stat"><div class="num" id="stTags">–</div><div class="lab" data-a="stTags">标签数</div></div>
+      <div class="stat"><div class="num" id="stSlides">–</div><div class="lab" data-a="stSlides">横幅数</div></div>
+      <div class="stat"><div class="num" id="stMessages">–</div><div class="lab" data-a="stMessages">留言数</div></div>
       <div class="stat"><div class="num" id="stLinks">–</div><div class="lab" data-a="stLinks">站内外链数</div></div>
     </div>
     <div class="msg" id="dashMsg"></div>
@@ -85,6 +119,46 @@ a{color:var(--blue)}
   <!-- 内容管理 -->
   <section id="pane-content" class="panel hidden">
     <h2 data-a="contentTitle">内容管理</h2>
+
+    <!-- 职位推荐逐条管理 -->
+    <div class="field" style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <label data-a="jobsTitle">职位推荐（逐条新增 / 编辑 / 删除）</label>
+        <button class="btn ghost" id="jAddBtn" type="button" data-a="jobAdd">＋ 新增职位</button>
+      </div>
+      <div id="jForm" class="hidden" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 12px">
+        <div class="field"><label data-a="jCountry">国家</label>
+          <select id="jCountry">
+            <option value="CN" data-a="cn">中国</option>
+            <option value="KR" data-a="kr">韩国</option>
+          </select></div>
+        <div class="field"><label data-a="jCity">城市</label><select id="jCity"></select></div>
+        <div class="field"><label data-a="jCat">职业类别</label><select id="jCat"></select></div>
+        <div class="field"><label data-a="jSub">细分方向</label><select id="jSub"></select></div>
+        <div class="field"><label data-a="jTitleZh">中文职位名</label><input type="text" id="jTitleZh" placeholder="前端开发"></div>
+        <div class="field"><label data-a="jTitleKo">한국어 직무명</label><input type="text" id="jTitleKo" placeholder="프론트엔드 개발"></div>
+        <div class="field"><label data-a="jCompanyZh">中文公司名</label><input type="text" id="jCompanyZh" placeholder="公司名称"></div>
+        <div class="field"><label data-a="jCompanyKo">회사명(한국어)</label><input type="text" id="jCompanyKo" placeholder="회사명"></div>
+        <div class="field"><label data-a="jType">工作类型</label>
+          <select id="jType">
+            <option value="intern" data-a="jIntern">实习</option>
+            <option value="full" data-a="jFull">全职</option>
+            <option value="part" data-a="jPart">兼职</option>
+          </select></div>
+        <div class="field"><label data-a="jLink">申请链接（可选）</label><input type="text" id="jLink" placeholder="https://…"></div>
+        <div class="field"><label data-a="jDutiesZh">中文岗位职责</label><textarea id="jDutiesZh" rows="3" style="min-height:70px"></textarea></div>
+        <div class="field"><label data-a="jDutiesKo">담당 업무(한국어)</label><textarea id="jDutiesKo" rows="3" style="min-height:70px"></textarea></div>
+        <div class="field"><label data-a="jReqZh">中文任职要求</label><textarea id="jReqZh" rows="3" style="min-height:70px"></textarea></div>
+        <div class="field"><label data-a="jReqKo">자격 요건(한국어)</label><textarea id="jReqKo" rows="3" style="min-height:70px"></textarea></div>
+        <div class="btnrow" style="grid-column:1/-1">
+          <button class="btn" id="jSaveBtn" type="button" data-a="jobSave">保存职位</button>
+          <button class="btn ghost" id="jCancelBtn" type="button" data-a="jobCancel">取消</button>
+        </div>
+      </div>
+      <div id="jJobsList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <div class="field"><label data-a="edJobs">JOBS（职位数组 · 高级 JSON）</label><textarea id="edJobs" spellcheck="false"></textarea></div>
     <div class="field"><label data-a="edVideos">VIDEOS（视频数组）</label><textarea id="edVideos" spellcheck="false"></textarea></div>
     <div class="field"><label data-a="edPosts">POSTS（杂志文章数组）</label><textarea id="edPosts" spellcheck="false"></textarea></div>
     <div class="field"><label data-a="edNews">NEWS（图文资讯数组）</label><textarea id="edNews" spellcheck="false"></textarea></div>
@@ -95,6 +169,178 @@ a{color:var(--blue)}
     </div>
     <div class="msg" id="contentMsg"></div>
     <div class="note" data-a="contentNote">JSON 结构需与内置默认一致：文章含 id/cat/status/title{ko,zh}/summary{ko,zh}/img/read/detail{ko:[],zh:[]}；视频含 id/youtubeId/ratio/title/source/summary；资讯含 id/title/summary/detail{ko:[],zh:[]}。保存前会做基本合法性校验。</div>
+  </section>
+
+  <!-- 素材库 -->
+  <section id="pane-material" class="panel hidden">
+    <h2 data-a="matTitle">素材库管理</h2>
+
+    <!-- YouTube 视频 -->
+    <div class="mat-group">
+      <div class="mat-head"><label data-a="matVideos">YouTube 视频</label><button class="btn ghost" id="vAddBtn" type="button" data-a="matAdd">＋ 新增视频</button></div>
+      <div id="vForm" class="hidden mat-form">
+        <div class="field"><label data-a="mYt">YouTube ID</label><input type="text" id="vYt" placeholder="EHwsEN438zY"></div>
+        <div class="field"><label data-a="mRatio">画幅比例</label><select id="vRatio"><option value="wide">wide</option><option value="tall">tall</option></select></div>
+        <div class="field"><label data-a="mTitleZh">中文标题</label><input type="text" id="vTitleZh"></div>
+        <div class="field"><label data-a="mTitleKo">한국어 제목</label><input type="text" id="vTitleKo"></div>
+        <div class="field"><label data-a="mSource">视频链接</label><input type="text" id="vSource" placeholder="https://youtu.be/…"></div>
+        <div class="field"><label data-a="mSumZh">中文简介</label><textarea id="vSumZh" rows="2"></textarea></div>
+        <div class="field"><label data-a="mSumKo">한국어 요약</label><textarea id="vSumKo" rows="2"></textarea></div>
+        <div class="btnrow"><button class="btn" id="vSaveBtn" type="button" data-a="jobSave">保存</button><button class="btn ghost" id="vCancelBtn" type="button" data-a="jobCancel">取消</button></div>
+      </div>
+      <div id="vList" class="mat-list"></div>
+    </div>
+
+    <!-- 面试素材 -->
+    <div class="mat-group">
+      <div class="mat-head"><label data-a="matInterview">面试素材（贴士 / 要点）</label><button class="btn ghost" id="iAddBtn" type="button" data-a="matAdd">＋ 新增素材</button></div>
+      <div id="iForm" class="hidden mat-form">
+        <div class="field"><label data-a="mTitleZh">中文标题</label><input type="text" id="iTitleZh"></div>
+        <div class="field"><label data-a="mTitleKo">한국어 제목</label><input type="text" id="iTitleKo"></div>
+        <div class="field"><label data-a="mTipsZh">中文贴士（每行一条）</label><textarea id="iTipsZh" rows="4"></textarea></div>
+        <div class="field"><label data-a="mTipsKo">한국어 팁（줄마다 한 개）</label><textarea id="iTipsKo" rows="4"></textarea></div>
+        <div class="btnrow"><button class="btn" id="iSaveBtn" type="button" data-a="jobSave">保存</button><button class="btn ghost" id="iCancelBtn" type="button" data-a="jobCancel">取消</button></div>
+      </div>
+      <div id="iList" class="mat-list"></div>
+    </div>
+
+    <!-- 职业分析模板 -->
+    <div class="mat-group">
+      <div class="mat-head"><label data-a="matAnalysis">职业分析模板（按职业类别匹配）</label><button class="btn ghost" id="aAddBtn" type="button" data-a="matAdd">＋ 新增模板</button></div>
+      <div id="aForm" class="hidden mat-form">
+        <div class="field"><label data-a="mCat">职业类别</label><select id="aCat"></select></div>
+        <div class="field"><label data-a="mTitleZh">模板中文标题</label><input type="text" id="aTitleZh"></div>
+        <div class="field"><label data-a="mTitleKo">한국어 제목</label><input type="text" id="aTitleKo"></div>
+        <div class="mat-sub" data-a="mCn">中国（薪资 / 签证 / 偏好 / 文化）</div>
+        <div class="mat-grid4">
+          <div class="field"><label data-a="mSalaryZh">中国·薪资 中文</label><input type="text" id="aCnSalaryZh"></div>
+          <div class="field"><label data-a="mSalaryKo">中国·薪资 韩文</label><input type="text" id="aCnSalaryKo"></div>
+          <div class="field"><label data-a="mVisaZh">中国·签证 中文</label><input type="text" id="aCnVisaZh"></div>
+          <div class="field"><label data-a="mVisaKo">中国·签证 韩文</label><input type="text" id="aCnVisaKo"></div>
+          <div class="field"><label data-a="mPrefZh">中国·偏好 中文</label><input type="text" id="aCnPrefZh"></div>
+          <div class="field"><label data-a="mPrefKo">中国·偏好 韩文</label><input type="text" id="aCnPrefKo"></div>
+          <div class="field"><label data-a="mCultureZh">中国·文化 中文</label><input type="text" id="aCnCultureZh"></div>
+          <div class="field"><label data-a="mCultureKo">中国·文化 韩文</label><input type="text" id="aCnCultureKo"></div>
+        </div>
+        <div class="mat-sub" data-a="mKr">韩国（薪资 / 签证 / 偏好 / 文化）</div>
+        <div class="mat-grid4">
+          <div class="field"><label data-a="mSalaryZh">韩国·薪资 中文</label><input type="text" id="aKrSalaryZh"></div>
+          <div class="field"><label data-a="mSalaryKo">韩国·薪资 韩文</label><input type="text" id="aKrSalaryKo"></div>
+          <div class="field"><label data-a="mVisaZh">韩国·签证 中文</label><input type="text" id="aKrVisaZh"></div>
+          <div class="field"><label data-a="mVisaKo">韩国·签证 韩文</label><input type="text" id="aKrVisaKo"></div>
+          <div class="field"><label data-a="mPrefZh">韩国·偏好 中文</label><input type="text" id="aKrPrefZh"></div>
+          <div class="field"><label data-a="mPrefKo">韩国·偏好 韩文</label><input type="text" id="aKrPrefKo"></div>
+          <div class="field"><label data-a="mCultureZh">韩国·文化 中文</label><input type="text" id="aKrCultureZh"></div>
+          <div class="field"><label data-a="mCultureKo">韩国·文化 韩文</label><input type="text" id="aKrCultureKo"></div>
+        </div>
+        <div class="mat-grid3">
+          <div class="field"><label data-a="mDemandZh">需求趋势 中文</label><input type="text" id="aDemandZh"></div>
+          <div class="field"><label data-a="mDemandKo">需求趋势 韩文</label><input type="text" id="aDemandKo"></div>
+          <div class="field"><label data-a="mForeignZh">外国人机会 中文</label><input type="text" id="aForeignZh"></div>
+          <div class="field"><label data-a="mForeignKo">外国人机会 韩文</label><input type="text" id="aForeignKo"></div>
+          <div class="field"><label data-a="mCompeteZh">竞争程度 中文</label><input type="text" id="aCompeteZh"></div>
+          <div class="field"><label data-a="mCompeteKo">竞争程度 韩文</label><input type="text" id="aCompeteKo"></div>
+        </div>
+        <div class="mat-grid4">
+          <div class="field"><label data-a="mCertsZh">推荐证书 中文（逗号分隔）</label><input type="text" id="aCertsZh"></div>
+          <div class="field"><label data-a="mCertsKo">推荐证书 韩文（逗号分隔）</label><input type="text" id="aCertsKo"></div>
+          <div class="field"><label data-a="mPathZh">发展路径 中文（逗号分隔）</label><input type="text" id="aPathZh"></div>
+          <div class="field"><label data-a="mPathKo">发展路径 韩文（逗号分隔）</label><input type="text" id="aPathKo"></div>
+        </div>
+        <div class="btnrow"><button class="btn" id="aSaveBtn" type="button" data-a="jobSave">保存</button><button class="btn ghost" id="aCancelBtn" type="button" data-a="jobCancel">取消</button></div>
+      </div>
+      <div id="aList" class="mat-list"></div>
+    </div>
+
+    <!-- 简历范文 -->
+    <div class="mat-group">
+      <div class="mat-head"><label data-a="matResume">双语简历范文库</label><button class="btn ghost" id="rAddBtn" type="button" data-a="matAdd">＋ 新增范文</button></div>
+      <div id="rForm" class="hidden mat-form">
+        <div class="field"><label data-a="mTitleZh">范文中文标题</label><input type="text" id="rTitleZh"></div>
+        <div class="field"><label data-a="mTitleKo">한국어 제목</label><input type="text" id="rTitleKo"></div>
+        <div class="field"><label data-a="mBodyZh">中文范文正文</label><textarea id="rBodyZh" rows="6"></textarea></div>
+        <div class="field"><label data-a="mBodyKo">한국어 샘플 본문</label><textarea id="rBodyKo" rows="6"></textarea></div>
+        <div class="btnrow"><button class="btn" id="rSaveBtn" type="button" data-a="jobSave">保存</button><button class="btn ghost" id="rCancelBtn" type="button" data-a="jobCancel">取消</button></div>
+      </div>
+      <div id="rList" class="mat-list"></div>
+    </div>
+
+    <!-- 导师 / 前辈介绍 -->
+    <div class="mat-group">
+      <div class="mat-head"><label data-a="matMentors">导师 / 前辈介绍</label><button class="btn ghost" id="ntAddBtn" type="button" data-a="matAdd">＋ 新增前辈</button></div>
+      <div id="ntForm" class="hidden mat-form">
+        <div class="field"><label data-a="mNameZh">中文姓名</label><input type="text" id="ntNameZh"></div>
+        <div class="field"><label data-a="mNameKo">한국어 이름</label><input type="text" id="ntNameKo"></div>
+        <div class="field"><label data-a="mRoleZh">中文身份 / 职位</label><input type="text" id="ntRoleZh"></div>
+        <div class="field"><label data-a="mRoleKo">직책(한국어)</label><input type="text" id="ntRoleKo"></div>
+        <div class="field"><label data-a="mPhoto">头像图片链接（可选）</label><input type="text" id="ntPhoto" placeholder="https://…"></div>
+        <div class="field"><label data-a="mBioZh">中文简介</label><textarea id="ntBioZh" rows="3"></textarea></div>
+        <div class="field"><label data-a="mBioKo">한국어 소개</label><textarea id="ntBioKo" rows="3"></textarea></div>
+        <div class="btnrow"><button class="btn" id="ntSaveBtn" type="button" data-a="jobSave">保存</button><button class="btn ghost" id="ntCancelBtn" type="button" data-a="jobCancel">取消</button></div>
+      </div>
+      <div id="ntList" class="mat-list"></div>
+    </div>
+
+    <!-- FAQ 问答 -->
+    <div class="mat-group">
+      <div class="mat-head"><label data-a="matFaqs">常见问答 FAQ</label><button class="btn ghost" id="fqAddBtn" type="button" data-a="matAdd">＋ 新增问答</button></div>
+      <div id="fqForm" class="hidden mat-form">
+        <div class="field"><label data-a="mQZh">中文问题</label><input type="text" id="fqQZh"></div>
+        <div class="field"><label data-a="mQKo">질문(한국어)</label><input type="text" id="fqQKo"></div>
+        <div class="field"><label data-a="mAZh">中文回答</label><textarea id="fqAZh" rows="3"></textarea></div>
+        <div class="field"><label data-a="mAKo">답변(한국어)</label><textarea id="fqAKo" rows="3"></textarea></div>
+        <div class="btnrow"><button class="btn" id="fqSaveBtn" type="button" data-a="jobSave">保存</button><button class="btn ghost" id="fqCancelBtn" type="button" data-a="jobCancel">取消</button></div>
+      </div>
+      <div id="fqList" class="mat-list"></div>
+    </div>
+
+    <!-- 签证 / 留学资料下载 -->
+    <div class="mat-group">
+      <div class="mat-head"><label data-a="matDocs">签证 / 留学资料下载</label><button class="btn ghost" id="dcAddBtn" type="button" data-a="matAdd">＋ 新增资料</button></div>
+      <div id="dcForm" class="hidden mat-form">
+        <div class="field"><label data-a="mTitleZh">中文资料标题</label><input type="text" id="dcTitleZh"></div>
+        <div class="field"><label data-a="mTitleKo">자료 제목(한국어)</label><input type="text" id="dcTitleKo"></div>
+        <div class="field"><label data-a="mDescZh">中文简介</label><textarea id="dcDescZh" rows="2"></textarea></div>
+        <div class="field"><label data-a="mDescKo">설명(한국어)</label><textarea id="dcDescKo" rows="2"></textarea></div>
+        <div class="field"><label data-a="mUrl">下载 / 查看链接</label><input type="text" id="dcUrl" placeholder="https://…"></div>
+        <div class="btnrow"><button class="btn" id="dcSaveBtn" type="button" data-a="jobSave">保存</button><button class="btn ghost" id="dcCancelBtn" type="button" data-a="jobCancel">取消</button></div>
+      </div>
+      <div id="dcList" class="mat-list"></div>
+    </div>
+
+    <!-- 分类标签 -->
+    <div class="mat-group">
+      <div class="mat-head"><label data-a="matTags">分类标签管理</label><button class="btn ghost" id="tgAddBtn" type="button" data-a="matAdd">＋ 新增标签</button></div>
+      <div id="tgForm" class="hidden mat-form">
+        <div class="field"><label data-a="mScope">标签用途</label><select id="tgScope"><option value="industry" data-a="scopeIndustry">行业 / 方向</option><option value="region" data-a="scopeRegion">地区 / 城市</option></select></div>
+        <div class="field"><label data-a="mLabelZh">中文标签</label><input type="text" id="tgLabelZh"></div>
+        <div class="field"><label data-a="mLabelKo">태그(한국어)</label><input type="text" id="tgLabelKo"></div>
+        <div class="btnrow"><button class="btn" id="tgSaveBtn" type="button" data-a="jobSave">保存</button><button class="btn ghost" id="tgCancelBtn" type="button" data-a="jobCancel">取消</button></div>
+      </div>
+      <div id="tgList" class="mat-list"></div>
+    </div>
+
+    <!-- 首页轮播 Banner -->
+    <div class="mat-group">
+      <div class="mat-head"><label data-a="matSlides">首页轮播 Banner</label><button class="btn ghost" id="slAddBtn" type="button" data-a="matAdd">＋ 新增横幅</button></div>
+      <div id="slForm" class="hidden mat-form">
+        <div class="field"><label data-a="mImage">背景图片链接</label><input type="text" id="slImage" placeholder="https://…"></div>
+        <div class="field"><label data-a="mTitleZh">中文标题</label><input type="text" id="slTitleZh"></div>
+        <div class="field"><label data-a="mTitleKo">제목(한국어)</label><input type="text" id="slTitleKo"></div>
+        <div class="field"><label data-a="mSubZh">中文副标题</label><input type="text" id="slSubZh"></div>
+        <div class="field"><label data-a="mSubKo">부제(한국어)</label><input type="text" id="slSubKo"></div>
+        <div class="field"><label data-a="mLink">跳转链接（可选）</label><input type="text" id="slLink" placeholder="https://…"></div>
+        <div class="btnrow"><button class="btn" id="slSaveBtn" type="button" data-a="jobSave">保存</button><button class="btn ghost" id="slCancelBtn" type="button" data-a="jobCancel">取消</button></div>
+      </div>
+      <div id="slList" class="mat-list"></div>
+    </div>
+
+    <!-- 留言板咨询（只读 / 可删除，访客在主站提交） -->
+    <div class="mat-group">
+      <div class="mat-head"><label data-a="matMessages">留言板咨询</label></div>
+      <div id="msList" class="mat-list"></div>
+    </div>
+
   </section>
 
   <!-- 工具集合 -->
@@ -141,9 +387,34 @@ a{color:var(--blue)}
       <label class="check"><input type="checkbox" id="secVideos" checked> <span data-a="secVideos">视频区</span></label>
       <label class="check"><input type="checkbox" id="secNews" checked> <span data-a="secNews">图文资讯区</span></label>
     </div>
+    <div class="field"><label data-a="setSiteTitle">站点标题（中文 / 한국어，显示在左上角）</label>
+      <input type="text" id="setSiteTitleZh" placeholder="中文站点标题"><input type="text" id="setSiteTitleKo" placeholder="한국어" style="margin-top:8px">
+    </div>
+    <div class="field"><label data-a="setFooter">底部免责文字（中文 / 한국어）</label>
+      <input type="text" id="setFooterZh" placeholder="中文"><input type="text" id="setFooterKo" placeholder="한국어" style="margin-top:8px">
+    </div>
+    <div class="field"><label data-a="setAnnounce">首页公告栏</label>
+      <label class="check"><input type="checkbox" id="annEnabled"> <span data-a="annOn">显示公告</span></label>
+      <input type="text" id="annTextZh" placeholder="中文公告" style="margin-top:8px"><input type="text" id="annTextKo" placeholder="한국어 공지" style="margin-top:8px">
+    </div>
+    <div class="field"><label data-a="setPopup">首页弹窗公告（进入站点时弹出）</label>
+      <label class="check"><input type="checkbox" id="popupEnabled"> <span data-a="popupOn">显示弹窗</span></label>
+      <div class="mat-grid3" style="margin-top:8px">
+        <div class="field"><label data-a="mTitleZh">弹窗中文标题</label><input type="text" id="popupTitleZh"></div>
+        <div class="field"><label data-a="mTitleKo">제목(한국어)</label><input type="text" id="popupTitleKo"></div>
+        <div class="field"><label data-a="mCtaZh">按钮中文文案</label><input type="text" id="popupCtaZh"></div>
+        <div class="field"><label data-a="mCtaKo">버튼 문구(한국어)</label><input type="text" id="popupCtaKo"></div>
+        <div class="field" style="grid-column:1/-1"><label data-a="mBodyZh">弹窗中文正文</label><textarea id="popupBodyZh" rows="3"></textarea></div>
+        <div class="field" style="grid-column:1/-1"><label data-a="mBodyKo">본문(한국어)</label><textarea id="popupBodyKo" rows="3"></textarea></div>
+        <div class="field" style="grid-column:1/-1"><label data-a="mUrl">按钮跳转链接（可选）</label><input type="text" id="popupCtaUrl" placeholder="https://…"></div>
+      </div>
+    </div>
+    <div class="field"><label data-a="setPass">修改管理密码（留空则不修改）</label>
+      <input type="password" id="setPassword" autocomplete="off" placeholder="새 비밀번호">
+    </div>
     <div class="btnrow"><button class="btn" id="btnSaveSettings" type="button" data-a="btnSave">保存设置到 D1</button></div>
     <div class="msg" id="settingsMsg"></div>
-    <div class="note" data-a="noAuth">本后台不设密码：任何人打开本页都可读写 D1，仅用于课程演示；正式上线请自行加鉴权或改用私有后台。</div>
+    <div class="note" data-a="noAuth">演示版密码仅保存在前端与 D1 设置中，非正式鉴权；正式上线请改用服务端校验。</div>
   </section>
 </div>
 
@@ -552,7 +823,8 @@ const PLATFORMS = [
   { name: { zh: 'JobKorea', ko: '잡코리아' }, url: 'https://www.jobkorea.co.kr/Search/?stext=' }
 ];
 
-const ADMIN_API = ''; // 与 index.html 的 ADMIN_API 相同；留空时可用上方输入框临时填。
+const ADMIN_API = 'https://careerbridge-db.icey0921.workers.dev'; // 与 index.html 的 ADMIN_API 相同；留空时可用上方输入框临时填。
+const DEFAULT_PASS = 'cb2026'; // 演示默认密码；可在站点设置中修改，存入 D1 settings.adminPassword。
 
 const DICT = {
   zh: {
@@ -571,7 +843,29 @@ const DICT = {
     loaded: '已载入云端内容', defaultLoaded: '已恢复内置默认', saved: '已保存到 D1', savedSettings: '设置已保存到 D1',
     errParse: 'JSON 解析失败：', errShape: '结构校验失败：', errNeedApi: '请先在顶部填写 Worker 接口地址',
     checkOk: '可用', checkFail: '失败', checkOpaque: '受限（跨域不可读）', testing: '正在测试…',
-    copied: '已复制', copyFail: '复制失败', trFail: '翻译服务暂时不可用，请稍后重试或手动填写'
+    copied: '已复制', copyFail: '复制失败', trFail: '翻译服务暂时不可用，请稍后重试或手动填写',
+    edJobs: 'JOBS（职位数组 · 高级 JSON）', jobsTitle: '职位推荐（逐条新增 / 编辑 / 删除）', jobAdd: '＋ 新增职位', jobSave: '保存职位', jobCancel: '取消',
+    jCountry: '国家', jCity: '城市', jCat: '职业类别', jSub: '细分方向', jTitleZh: '中文职位名', jTitleKo: '한국어 직무명', jCompanyZh: '中文公司名', jCompanyKo: '회사명(한국어)', jType: '工作类型', jLink: '申请链接（可选）', jDutiesZh: '中文岗位职责', jDutiesKo: '담당 업무(한국어)', jReqZh: '中文任职要求', jReqKo: '자격 요건(한국어)',
+    jIntern: '实习', jFull: '全职', jPart: '兼职', edit: '编辑', del: '删除', confirmDel: '确定删除？', jobEmpty: '暂无职位，点「＋ 新增职位」录入。', jobSaved: '职位已保存', jobIncomplete: '请把所有中韩双语字段填写完整',
+    cn: '中国', kr: '韩国',
+    tabMaterial: '素材库', matTitle: '素材库管理', matVideos: 'YouTube 视频', matInterview: '面试素材（贴士 / 要点）', matAnalysis: '职业分析模板（按职业类别匹配）', matResume: '双语简历范文库', matAdd: '＋ 新增', matEmpty: '暂无记录', matTipsUnit: '条',
+    stInterview: '面试素材数', stAnalysis: '分析模板数', stResume: '简历范文数',
+    setSiteTitle: '站点标题（左上角）', setFooter: '底部免责文字', setAnnounce: '首页公告栏', annOn: '显示公告', setPass: '修改管理密码（留空则不修改）',
+    authTitle: '管理后台登录', authHint: '请输入管理密码（演示默认 cb2026，可在站点设置中修改）', authEnter: '进入后台', authFail: '密码错误，请重试',
+    mYt: 'YouTube ID', mRatio: '画幅比例', mTitleZh: '中文标题', mTitleKo: '한국어 제목', mSource: '视频链接', mSumZh: '中文简介', mSumKo: '한국어 요약',
+    mCat: '职业类别', mCn: '中国（薪资 / 签证 / 偏好 / 文化）', mKr: '韩国（薪资 / 签证 / 偏好 / 文化）', mSalaryZh: '薪资 中文', mSalaryKo: '薪资 韩文', mVisaZh: '签证 中文', mVisaKo: '签证 韩文', mPrefZh: '偏好 中文', mPrefKo: '偏好 韩文', mCultureZh: '文化 中文', mCultureKo: '文化 韩文',
+    mDemandZh: '需求趋势 中文', mDemandKo: '需求趋势 韩文', mForeignZh: '外国人机会 中文', mForeignKo: '外国人机会 韩文', mCompeteZh: '竞争程度 中文', mCompeteKo: '竞争程度 韩文',
+    mCertsZh: '推荐证书 中文（逗号分隔）', mCertsKo: '推荐证书 韩文（逗号分隔）', mPathZh: '发展路径 中文（逗号分隔）', mPathKo: '发展路径 韩文（逗号分隔）', mBodyZh: '中文范文正文', mBodyKo: '한국어 샘플 본문', mTipsZh: '中文贴士（每行一条）', mTipsKo: '한국어 팁（줄마다 한 개）',
+    matMentors: '导师 / 前辈介绍', matFaqs: '常见问答 FAQ', matDocs: '签证 / 留学资料下载', matTags: '分类标签管理', matSlides: '首页轮播 Banner', matMessages: '留言板咨询',
+    mNameZh: '中文姓名', mNameKo: '한국어 이름', mRoleZh: '中文身份 / 职位', mRoleKo: '직책(한국어)', mPhoto: '头像图片链接（可选）', mBioZh: '中文简介', mBioKo: '한국어 소개',
+    mQZh: '中文问题', mQKo: '질문(한국어)', mAZh: '中文回答', mAKo: '답변(한국어)',
+    mDescZh: '中文简介', mDescKo: '설명(한국어)', mUrl: '下载 / 查看链接',
+    mScope: '标签用途', scopeIndustry: '行业 / 方向', scopeRegion: '地区 / 城市', mLabelZh: '中文标签', mLabelKo: '태그(한국어)',
+    mImage: '背景图片链接', mSubZh: '中文副标题', mSubKo: '부제(한국어)', mLink: '跳转链接（可选）',
+    mCtaZh: '按钮中文文案', mCtaKo: '버튼 문구(한국어)',
+    setPopup: '首页弹窗公告（进入站点时弹出）', popupOn: '显示弹窗',
+    stMentors: '前辈数', stFaqs: 'FAQ 数', stDocs: '资料数', stTags: '标签数', stSlides: '横幅数', stMessages: '留言数',
+    msgHint: '访客在主站留言板提交，此处可查看与删除。', msgAuthor: '留言人', msgTime: '时间'
   },
   ko: {
     title: 'CareerBridge 관리 대시보드', subtitle: '수업 시연 · 클라우드 콘텐츠 관리(D1) · 로그인 없음, 누구나 쓸 수 있음, 시연 전용',
@@ -589,7 +883,29 @@ const DICT = {
     loaded: '클라우드 콘텐츠를 불러왔습니다', defaultLoaded: '기본값으로 복구했습니다', saved: 'D1에 저장했습니다', savedSettings: '설정을 D1에 저장했습니다',
     errParse: 'JSON 파싱 실패: ', errShape: '구조 검사 실패: ', errNeedApi: '상단에 Worker 주소를 먼저 입력하세요',
     checkOk: '가능', checkFail: '실패', checkOpaque: '제한(크로스도메인)', testing: '테스트 중…',
-    copied: '복사됨', copyFail: '복사 실패', trFail: '번역 서비스를 잠시 사용할 수 없습니다. 나중에 다시 시도하거나 직접 입력하세요'
+    copied: '복사됨', copyFail: '복사 실패', trFail: '번역 서비스를 잠시 사용할 수 없습니다. 나중에 다시 시도하거나 직접 입력하세요',
+    edJobs: 'JOBS(채용공고 배열 · 고급 JSON)', jobsTitle: '채용 추천(건별 추가 / 편집 / 삭제)', jobAdd: '＋ 채용공고 추가', jobSave: '공고 저장', jobCancel: '취소',
+    jCountry: '국가', jCity: '도시', jCat: '직무 분야', jSub: '세부 방향', jTitleZh: '중문 직무명', jTitleKo: '한국어 직무명', jCompanyZh: '중문 회사명', jCompanyKo: '회사명(한국어)', jType: '근무 형태', jLink: '지원 링크(선택)', jDutiesZh: '중문 담당 업무', jDutiesKo: '담당 업무(한국어)', jReqZh: '중문 자격 요건', jReqKo: '자격 요건(한국어)',
+    jIntern: '인턴', jFull: '정규직', jPart: '시간제', edit: '편집', del: '삭제', confirmDel: '정말 삭제하시겠습니까?', jobEmpty: '등록된 공고가 없습니다. 「＋ 채용공고 추가」를 누르세요.', jobSaved: '공고가 저장되었습니다', jobIncomplete: '모든 중한 이중 언어 항목을 입력해 주세요',
+    cn: '중국', kr: '한국',
+    tabMaterial: '자료실', matTitle: '자료실 관리', matVideos: '유튜브 영상', matInterview: '면접 자료(팁·포인트)', matAnalysis: '커리어 분석 템플릿(분야별)', matResume: '한중 이력서 샘플', matAdd: '＋ 추가', matEmpty: '등록된 항목 없음', matTipsUnit: '개',
+    stInterview: '면접 자료 수', stAnalysis: '분석 템플릿 수', stResume: '이력서 샘플 수',
+    setSiteTitle: '사이트 제목(좌상단)', setFooter: '하단 고지 문구', setAnnounce: '홈 공지사항', annOn: '공지 표시', setPass: '관리 비밀번호 변경(비우면 유지)',
+    authTitle: '관리자 로그인', authHint: '관리 비밀번호를 입력하세요(기본 cb2026, 설정에서 변경 가능)', authEnter: '대시보드 진입', authFail: '비밀번호가 틀렸습니다',
+    mYt: '유튜브 ID', mRatio: '화면 비율', mTitleZh: '중문 제목', mTitleKo: '한국어 제목', mSource: '영상 링크', mSumZh: '중문 요약', mSumKo: '한국어 요약',
+    mCat: '직무 분야', mCn: '중국(급여·비자·선호·문화)', mKr: '한국(급여·비자·선호·문화)', mSalaryZh: '급여 중문', mSalaryKo: '급여 한글', mVisaZh: '비자 중문', mVisaKo: '비자 한글', mPrefZh: '선호 중문', mPrefKo: '선호 한글', mCultureZh: '문화 중문', mCultureKo: '문화 한글',
+    mDemandZh: '수요 트렌드 중문', mDemandKo: '수요 트렌드 한글', mForeignZh: '외국인 기회 중문', mForeignKo: '외국인 기회 한글', mCompeteZh: '경쟁 정도 중문', mCompeteKo: '경쟁 정도 한글',
+    mCertsZh: '추천 자격증 중문(콤마 구분)', mCertsKo: '추천 자격증 한글(콤마 구분)', mPathZh: '성장 경로 중문(콤마 구분)', mPathKo: '성장 경로 한글(콤마 구분)', mBodyZh: '중문 샘플 본문', mBodyKo: '한국어 샘플 본문', mTipsZh: '중문 팁(줄마다 한 개)', mTipsKo: '한국어 팁(줄마다 한 개)',
+    matMentors: '멘토 / 선배 소개', matFaqs: '자주 묻는 질문 FAQ', matDocs: '비자·유학 자료 다운로드', matTags: '분류 태그 관리', matSlides: '홈 배너 슬라이드', matMessages: '방명록 상담',
+    mNameZh: '중문 이름', mNameKo: '한국어 이름', mRoleZh: '중문 직책', mRoleKo: '직책(한국어)', mPhoto: '프로필 사진 링크(선택)', mBioZh: '중문 소개', mBioKo: '한국어 소개',
+    mQZh: '중문 질문', mQKo: '질문(한국어)', mAZh: '중문 답변', mAKo: '답변(한국어)',
+    mDescZh: '중문 설명', mDescKo: '설명(한국어)', mUrl: '다운로드 / 보기 링크',
+    mScope: '태그 용도', scopeIndustry: '업종 / 방향', scopeRegion: '지역 / 도시', mLabelZh: '중문 태그', mLabelKo: '태그(한국어)',
+    mImage: '배경 이미지 링크', mSubZh: '중문 부제', mSubKo: '부제(한국어)', mLink: '이동 링크(선택)',
+    mCtaZh: '버튼 중문 문구', mCtaKo: '버튼 문구(한국어)',
+    setPopup: '홈 팝업 공지(접속 시 표시)', popupOn: '팝업 표시',
+    stMentors: '멘토 수', stFaqs: 'FAQ 수', stDocs: '자료 수', stTags: '태그 수', stSlides: '배너 수', stMessages: '방명록 수',
+    msgHint: '방문자가 메인 방명록에 남긴 글을 여기서 확인하고 삭제할 수 있습니다.', msgAuthor: '작성자', msgTime: '시간'
   }
 };
 
@@ -600,8 +916,9 @@ const t = k => DICT[lang][k] || k;
 function applyLang(){
   document.querySelectorAll('[data-a]').forEach(el => { el.textContent = t(el.dataset.a); });
   $('langBtn').textContent = lang === 'zh' ? '한국어' : '中文';
+  fillJobCats(); fillAnalysisCats();
 }
-$('langBtn').addEventListener('click', () => { lang = lang === 'zh' ? 'ko' : 'zh'; applyLang(); renderStats(); });
+$('langBtn').addEventListener('click', () => { lang = lang === 'zh' ? 'ko' : 'zh'; applyLang(); renderStats(); renderJobs(); renderVideos(); renderInterviews(); renderAnalysis(); renderResume(); renderMentors(); renderFaqs(); renderDocs(); renderTags(); renderSlides(); renderMessages(); });
 
 // ---- API base（localStorage 优先，其次内置占位）----
 function apiBase(){
@@ -615,9 +932,10 @@ $('apiSave').addEventListener('click', () => {
 });
 
 // ---- 当前编辑包 ----
-let PACKET = { videos: DEFAULT_VIDEOS || [], posts: DEFAULT_POSTS || [], news: DEFAULT_NEWS || [], settings: {} };
+let PACKET = { videos: DEFAULT_VIDEOS || [], posts: DEFAULT_POSTS || [], news: DEFAULT_NEWS || [], jobs: [], interview: [], analysisTemplates: [], resumeSamples: [], mentors: [], faqs: [], docs: [], tags: [], slides: [], messages: [], settings: {} };
 
 function fillEditors(){
+  $('edJobs').value = JSON.stringify(PACKET.jobs || [], null, 2);
   $('edVideos').value = JSON.stringify(PACKET.videos, null, 2);
   $('edPosts').value = JSON.stringify(PACKET.posts, null, 2);
   $('edNews').value = JSON.stringify(PACKET.news, null, 2);
@@ -654,6 +972,15 @@ function renderStats(){
   $('stPending').textContent = posts.filter(p => p && p.status === 'pending').length;
   $('stVideos').textContent = (PACKET.videos || []).length;
   $('stNews').textContent = (PACKET.news || []).length;
+  $('stInterview').textContent = (PACKET.interview || []).length;
+  $('stAnalysis').textContent = (PACKET.analysisTemplates || []).length;
+  $('stResume').textContent = (PACKET.resumeSamples || []).length;
+  $('stMentors').textContent = (PACKET.mentors || []).length;
+  $('stFaqs').textContent = (PACKET.faqs || []).length;
+  $('stDocs').textContent = (PACKET.docs || []).length;
+  $('stTags').textContent = (PACKET.tags || []).length;
+  $('stSlides').textContent = (PACKET.slides || []).length;
+  $('stMessages').textContent = (PACKET.messages || []).length;
   $('stLinks').textContent = linkList().length;
 }
 function linkList(){
@@ -662,6 +989,351 @@ function linkList(){
   (PACKET.videos || []).forEach(v => { if(v && v.source) set.add(v.source); });
   return [...set];
 }
+
+// ---- 职位推荐逐条管理 ----
+const JOB_CITIES = { CN:['北京','上海','深圳','广州','杭州','成都','重庆','南京','武汉','苏州','天津','西安','长沙','青岛','厦门','宁波','东莞'], KR:['首尔','釜山','仁川','大田','水原'] };
+const JOB_CATS = [
+  {id:'it', name:{zh:'IT与软件开发',ko:'IT·소프트웨어'}},
+  {id:'trade', name:{zh:'国际贸易',ko:'국제무역'}},
+  {id:'marketing', name:{zh:'市场营销',ko:'마케팅'}},
+  {id:'design', name:{zh:'设计',ko:'디자인'}},
+  {id:'education', name:{zh:'教育与语言',ko:'교육·언어'}},
+  {id:'admin', name:{zh:'行政与商务支持',ko:'행정·비즈니스 지원'}},
+  {id:'finance', name:{zh:'金融财会',ko:'금융·회계'}},
+  {id:'media', name:{zh:'传媒与内容',ko:'미디어·콘텐츠'}},
+  {id:'engineering', name:{zh:'工程技术',ko:'공학·기술'}},
+  {id:'healthcare', name:{zh:'医疗健康',ko:'의료·건강'}}
+];
+const JOB_SUBS = {
+  it:[['frontend','前端开发','프론트엔드 개발'],['backend','后端开发','백엔드 개발'],['data','数据分析','데이터 분석'],['qa','软件测试','소프트웨어 QA'],['mobile','移动应用开发','모바일 앱 개발']],
+  trade:[['tradeassistant','贸易助理','무역 사무원'],['ecommerce','跨境电商运营','크로스보더 이커머스 운영'],['sales','海外销售','해외 영업'],['logistics','物流协调','물류 코디네이터'],['purchase','采购助理','구매 사무원']],
+  marketing:[['digital','数字营销','디지털 마케팅'],['social','社交媒体运营','SNS 운영'],['brand','品牌策划','브랜드 기획'],['research','市场调研','시장 조사'],['content','内容营销','콘텐츠 마케팅']],
+  design:[['ui','UI设计','UI 디자인'],['ux','UX研究','UX 리서치'],['graphic','平面设计','그래픽 디자인'],['visual','视觉设计','비주얼 디자인'],['product','产品设计','제품 디자인']],
+  education:[['chinese','中文助教','중국어 교육 보조'],['korean','韩语助教','한국어 교육 보조'],['translation','双语翻译','한중 번역'],['course','课程运营','교육 과정 운영'],['editor','语言内容编辑','어학 콘텐츠 편집']],
+  admin:[['admin','行政助理','행정 사무원'],['hr','人力资源助理','인사 사무원'],['support','客户支持','고객 지원'],['coord','商务协调','비즈니스 코디네이터'],['project','项目助理','프로젝트 어시스턴트']],
+  finance:[['accounting','会计','회계사'],['finance','财务','재무'],['audit','审计','감사'],['risk','风控','리스크 관리'],['banker','银行柜员','은행원']],
+  media:[['newmedia','新媒体运营','뉴미디어 운영'],['reporter','记者编辑','기자·편집자'],['video','短视频策划','숏폼 기획'],['pr','公关','홍보'],['creator','内容创作','콘텐츠 창작']],
+  engineering:[['mechanical','机械工程','기계공학'],['electrical','电气工程','전기공학'],['quality','质量工程','품질공학'],['process','工艺工程师','공정기술자'],['techsupport','技术支持','기술지원']],
+  healthcare:[['nurse','护士','간호사'],['pharmacist','药师','약사'],['health','健康管理','건강관리'],['mededitor','医学编辑','의학 편집자'],['rehab','康复助理','재활 보조']]
+};
+let jEditId = null;
+
+function jobSubLabel(subId){
+  const cat = Object.keys(JOB_SUBS).find(c => JOB_SUBS[c].some(s => s[0]===subId));
+  const row = cat ? JOB_SUBS[cat].find(s => s[0]===subId) : null;
+  return row ? row[lang==='zh'?1:2] : subId;
+}
+function fillJobCities(){
+  const c = $('jCountry').value;
+  $('jCity').replaceChildren(...JOB_CITIES[c].map(x => { const o=document.createElement('option'); o.value=x; o.textContent=x; return o; }));
+}
+function fillJobCats(){
+  $('jCat').replaceChildren(...JOB_CATS.map(c => { const o=document.createElement('option'); o.value=c.id; o.textContent=c.name[lang]; return o; }));
+}
+function fillAnalysisCats(){
+  const sel=$('aCat'); if(!sel) return;
+  sel.replaceChildren(...JOB_CATS.map(c => { const o=document.createElement('option'); o.value=c.id; o.textContent=c.name[lang]; return o; }));
+}
+function fillJobSubs(){
+  const c = $('jCat').value;
+  $('jSub').replaceChildren(...(JOB_SUBS[c]||[]).map(s => { const o=document.createElement('option'); o.value=s[0]; o.textContent=s[lang==='zh'?1:2]; return o; }));
+}
+function jobFields(){
+  return {
+    country: $('jCountry').value, city: $('jCity').value,
+    category: $('jCat').value, subcategory: $('jSub').value,
+    title: { zh: $('jTitleZh').value.trim(), ko: $('jTitleKo').value.trim() },
+    company: { zh: $('jCompanyZh').value.trim(), ko: $('jCompanyKo').value.trim() },
+    type: $('jType').value, link: $('jLink').value.trim(),
+    duties: { zh: $('jDutiesZh').value.trim(), ko: $('jDutiesKo').value.trim() },
+    requirements: { zh: $('jReqZh').value.trim(), ko: $('jReqKo').value.trim() }
+  };
+}
+function jobValid(f){
+  return f.country && f.city && f.category && f.subcategory && f.title.zh && f.title.ko &&
+    f.company.zh && f.company.ko && f.duties.zh && f.duties.ko && f.requirements.zh && f.requirements.ko;
+}
+function openJobForm(job){
+  jEditId = job ? job.id : null;
+  $('jCountry').value = job ? job.country : 'CN';
+  fillJobCities();
+  $('jCity').value = job ? job.city : JOB_CITIES[$('jCountry').value][0];
+  fillJobCats();
+  $('jCat').value = job ? job.category : 'it';
+  fillJobSubs();
+  $('jSub').value = job ? job.subcategory : JOB_SUBS.it[0][0];
+  $('jTitleZh').value = job ? job.title.zh : '';
+  $('jTitleKo').value = job ? job.title.ko : '';
+  $('jCompanyZh').value = job ? job.company.zh : '';
+  $('jCompanyKo').value = job ? job.company.ko : '';
+  $('jType').value = job ? job.type : 'intern';
+  $('jLink').value = job ? (job.link || '') : '';
+  $('jDutiesZh').value = job ? job.duties.zh : '';
+  $('jDutiesKo').value = job ? job.duties.ko : '';
+  $('jReqZh').value = job ? job.requirements.zh : '';
+  $('jReqKo').value = job ? job.requirements.ko : '';
+  $('jForm').classList.remove('hidden');
+}
+function closeJobForm(){ $('jForm').classList.add('hidden'); jEditId = null; }
+function renderJobs(){
+  const list = $('jJobsList'); list.replaceChildren();
+  const jobs = PACKET.jobs || [];
+  if(!jobs.length){
+    const empty = document.createElement('div'); empty.className = 'note'; empty.textContent = t('jobEmpty'); list.append(empty); return;
+  }
+  jobs.forEach(j => {
+    const row = document.createElement('div'); row.className = 'linkrow';
+    const u = document.createElement('span'); u.className = 'u';
+    u.textContent = (j.title ? j.title[lang] : '') + ' · ' + (j.company ? j.company[lang] : '') + ' · ' + j.city;
+    const btns = document.createElement('div'); btns.style.display = 'flex'; btns.style.gap = '8px';
+    const edit = document.createElement('button'); edit.className = 'btn ghost'; edit.type = 'button'; edit.textContent = t('edit');
+    edit.addEventListener('click', () => openJobForm(j));
+    const del = document.createElement('button'); del.className = 'btn ghost'; del.type = 'button'; del.style.color = 'var(--bad)'; del.textContent = t('del');
+    del.addEventListener('click', () => { if(confirm(t('confirmDel'))){ PACKET.jobs = jobs.filter(x => x.id !== j.id); afterJobChange(); } });
+    btns.append(edit, del); row.append(u, btns); list.append(row);
+  });
+}
+function afterJobChange(){ fillEditors(); renderJobs(); renderStats(); }
+
+// ===== 素材库：视频 / 面试 / 分析模板 / 简历范文 =====
+let vEditId=null,iEditId=null,aEditId=null,rEditId=null;
+const matId=arr=>'MAT-'+String(arr.length+1).padStart(2,'0');
+function matRow(title, onEdit, onDel){
+  const row=document.createElement('div');row.className='linkrow';
+  const u=document.createElement('span');u.className='u';u.textContent=title;
+  const btns=document.createElement('div');btns.style.display='flex';btns.style.gap='8px';
+  const e=document.createElement('button');e.className='btn ghost';e.type='button';e.textContent=t('edit');e.addEventListener('click',onEdit);
+  const d=document.createElement('button');d.className='btn ghost';d.type='button';d.style.color='var(--bad)';d.textContent=t('del');d.addEventListener('click',()=>{if(confirm(t('confirmDel')))onDel();});
+  btns.append(e,d);row.append(u,btns);return row;
+}
+function afterMaterialChange(){fillEditors();renderStats();renderVideos();renderInterviews();renderAnalysis();renderResume();renderMentors();renderFaqs();renderDocs();renderTags();renderSlides();renderMessages();}
+
+// ---- YouTube 视频 ----
+function videoFields(){return {youtubeId:$('vYt').value.trim(),ratio:$('vRatio').value,title:{zh:$('vTitleZh').value.trim(),ko:$('vTitleKo').value.trim()},source:$('vSource').value.trim(),summary:{zh:$('vSumZh').value.trim(),ko:$('vSumKo').value.trim()}};}
+function openVideoForm(v){
+  vEditId=v?v.id:null;
+  $('vYt').value=v?v.youtubeId:'';$('vRatio').value=v?v.ratio:'wide';
+  $('vTitleZh').value=v?v.title.zh:'';$('vTitleKo').value=v?v.title.ko:'';
+  $('vSource').value=v?v.source:'';$('vSumZh').value=v?v.summary.zh:'';$('vSumKo').value=v?v.summary.ko:'';
+  $('vForm').classList.remove('hidden');
+}
+$('vAddBtn').addEventListener('click',()=>openVideoForm(null));
+$('vCancelBtn').addEventListener('click',()=>$('vForm').classList.add('hidden'));
+$('vSaveBtn').addEventListener('click',()=>{
+  const f=videoFields();if(!f.youtubeId||!f.title.zh||!f.title.ko)return flash('contentMsg',t('jobIncomplete'),'bad');
+  if(vEditId)PACKET.videos=PACKET.videos.map(x=>x.id===vEditId?{...f,id:vEditId}:x);
+  else PACKET.videos=[...PACKET.videos,{...f,id:matId(PACKET.videos)}];
+  $('vForm').classList.add('hidden');afterMaterialChange();flash('contentMsg',t('jobSaved'),'ok');
+});
+function renderVideos(){
+  const list=$('vList');list.replaceChildren();const arr=PACKET.videos||[];
+  if(!arr.length){const e=document.createElement('div');e.className='note';e.textContent=t('matEmpty');list.append(e);return;}
+  arr.forEach(v=>list.append(matRow((v.title?v.title[lang]:'')+' · '+v.youtubeId,()=>openVideoForm(v),()=>{PACKET.videos=arr.filter(x=>x.id!==v.id);afterMaterialChange();})));
+}
+
+// ---- 面试素材 ----
+function splitLines(s){return s.split(/\n+/).map(x=>x.trim()).filter(Boolean);}
+function interviewFields(){
+  const zh=splitLines($('iTipsZh').value),ko=splitLines($('iTipsKo').value);
+  const tips=zh.map((z,i)=>({zh:z,ko:ko[i]||''}));
+  return {title:{zh:$('iTitleZh').value.trim(),ko:$('iTitleKo').value.trim()},tips};
+}
+function openInterviewForm(it){
+  iEditId=it?it.id:null;
+  $('iTitleZh').value=it?it.title.zh:'';$('iTitleKo').value=it?it.title.ko:'';
+  $('iTipsZh').value=(it?(it.tips||[]).map(x=>x.zh).join('\n'):'');
+  $('iTipsKo').value=(it?(it.tips||[]).map(x=>x.ko).join('\n'):'');
+  $('iForm').classList.remove('hidden');
+}
+$('iAddBtn').addEventListener('click',()=>openInterviewForm(null));
+$('iCancelBtn').addEventListener('click',()=>$('iForm').classList.add('hidden'));
+$('iSaveBtn').addEventListener('click',()=>{
+  const f=interviewFields();if(!f.title.zh||!f.title.ko)return flash('contentMsg',t('jobIncomplete'),'bad');
+  if(iEditId)PACKET.interview=PACKET.interview.map(x=>x.id===iEditId?{...f,id:iEditId}:x);
+  else PACKET.interview=[...PACKET.interview,{...f,id:matId(PACKET.interview)}];
+  $('iForm').classList.add('hidden');afterMaterialChange();flash('contentMsg',t('jobSaved'),'ok');
+});
+function renderInterviews(){
+  const list=$('iList');list.replaceChildren();const arr=PACKET.interview||[];
+  if(!arr.length){const e=document.createElement('div');e.className='note';e.textContent=t('matEmpty');list.append(e);return;}
+  arr.forEach(it=>list.append(matRow((it.title?it.title[lang]:'')+' · '+((it.tips||[]).length)+' '+t('matTipsUnit'),()=>openInterviewForm(it),()=>{PACKET.interview=arr.filter(x=>x.id!==it.id);afterMaterialChange();})));
+}
+
+// ---- 职业分析模板 ----
+function analysisFields(){
+  const arr=v=>v.split(/[,，]/).map(x=>x.trim()).filter(Boolean);
+  return {cat:$('aCat').value,title:{zh:$('aTitleZh').value.trim(),ko:$('aTitleKo').value.trim()},
+    cn:{salary:{zh:$('aCnSalaryZh').value.trim(),ko:$('aCnSalaryKo').value.trim()},visa:{zh:$('aCnVisaZh').value.trim(),ko:$('aCnVisaKo').value.trim()},pref:{zh:$('aCnPrefZh').value.trim(),ko:$('aCnPrefKo').value.trim()},culture:{zh:$('aCnCultureZh').value.trim(),ko:$('aCnCultureKo').value.trim()}},
+    kr:{salary:{zh:$('aKrSalaryZh').value.trim(),ko:$('aKrSalaryKo').value.trim()},visa:{zh:$('aKrVisaZh').value.trim(),ko:$('aKrVisaKo').value.trim()},pref:{zh:$('aKrPrefZh').value.trim(),ko:$('aKrPrefKo').value.trim()},culture:{zh:$('aKrCultureZh').value.trim(),ko:$('aKrCultureKo').value.trim()}},
+    demand:{zh:$('aDemandZh').value.trim(),ko:$('aDemandKo').value.trim()},foreign:{zh:$('aForeignZh').value.trim(),ko:$('aForeignKo').value.trim()},compete:{zh:$('aCompeteZh').value.trim(),ko:$('aCompeteKo').value.trim()},
+    certs:{zh:arr($('aCertsZh').value),ko:arr($('aCertsKo').value)},path:{zh:arr($('aPathZh').value),ko:arr($('aPathKo').value)}};
+}
+function openAnalysisForm(a){
+  aEditId=a?a.cat:null;
+  $('aCat').value=a?a.cat:'it';
+  $('aTitleZh').value=a?a.title.zh:'';$('aTitleKo').value=a?a.title.ko:'';
+  const cn=(a&&a.cn)||{},kr=(a&&a.kr)||{};
+  $('aCnSalaryZh').value=cn.salary?cn.salary.zh:'';$('aCnSalaryKo').value=cn.salary?cn.salary.ko:'';
+  $('aCnVisaZh').value=cn.visa?cn.visa.zh:'';$('aCnVisaKo').value=cn.visa?cn.visa.ko:'';
+  $('aCnPrefZh').value=cn.pref?cn.pref.zh:'';$('aCnPrefKo').value=cn.pref?cn.pref.ko:'';
+  $('aCnCultureZh').value=cn.culture?cn.culture.zh:'';$('aCnCultureKo').value=cn.culture?cn.culture.ko:'';
+  $('aKrSalaryZh').value=kr.salary?kr.salary.zh:'';$('aKrSalaryKo').value=kr.salary?kr.salary.ko:'';
+  $('aKrVisaZh').value=kr.visa?kr.visa.zh:'';$('aKrVisaKo').value=kr.visa?kr.visa.ko:'';
+  $('aKrPrefZh').value=kr.pref?kr.pref.zh:'';$('aKrPrefKo').value=kr.pref?kr.pref.ko:'';
+  $('aKrCultureZh').value=kr.culture?kr.culture.zh:'';$('aKrCultureKo').value=kr.culture?kr.culture.ko:'';
+  $('aDemandZh').value=a&&a.demand?a.demand.zh:'';$('aDemandKo').value=a&&a.demand?a.demand.ko:'';
+  $('aForeignZh').value=a&&a.foreign?a.foreign.zh:'';$('aForeignKo').value=a&&a.foreign?a.foreign.ko:'';
+  $('aCompeteZh').value=a&&a.compete?a.compete.zh:'';$('aCompeteKo').value=a&&a.compete?a.compete.ko:'';
+  $('aCertsZh').value=a&&a.certs?a.certs.zh.join('、'):'';$('aCertsKo').value=a&&a.certs?a.certs.ko.join('、'):'';
+  $('aPathZh').value=a&&a.path?a.path.zh.join('、'):'';$('aPathKo').value=a&&a.path?a.path.ko.join('、'):'';
+  $('aForm').classList.remove('hidden');
+}
+$('aAddBtn').addEventListener('click',()=>openAnalysisForm(null));
+$('aCancelBtn').addEventListener('click',()=>$('aForm').classList.add('hidden'));
+$('aSaveBtn').addEventListener('click',()=>{
+  const f=analysisFields();if(!f.title.zh||!f.title.ko)return flash('contentMsg',t('jobIncomplete'),'bad');
+  if(aEditId)PACKET.analysisTemplates=PACKET.analysisTemplates.map(x=>x.cat===aEditId?{...f}:x);
+  else PACKET.analysisTemplates=[...PACKET.analysisTemplates.filter(x=>x.cat!==f.cat),{...f}];
+  $('aForm').classList.add('hidden');afterMaterialChange();flash('contentMsg',t('jobSaved'),'ok');
+});
+function renderAnalysis(){
+  const list=$('aList');list.replaceChildren();const arr=PACKET.analysisTemplates||[];
+  if(!arr.length){const e=document.createElement('div');e.className='note';e.textContent=t('matEmpty');list.append(e);return;}
+  const catName=c=>(JOB_CATS.find(x=>x.id===c)||{name:{zh:c,ko:c}}).name[lang];
+  arr.forEach(a=>list.append(matRow((a.title?a.title[lang]:'')+' · '+catName(a.cat),()=>openAnalysisForm(a),()=>{PACKET.analysisTemplates=arr.filter(x=>x.cat!==a.cat);afterMaterialChange();})));
+}
+
+// ---- 简历范文 ----
+function resumeFields(){return {title:{zh:$('rTitleZh').value.trim(),ko:$('rTitleKo').value.trim()},body:{zh:$('rBodyZh').value.trim(),ko:$('rBodyKo').value.trim()}};}
+function openResumeForm(r){
+  rEditId=r?r.id:null;
+  $('rTitleZh').value=r?r.title.zh:'';$('rTitleKo').value=r?r.title.ko:'';
+  $('rBodyZh').value=r?r.body.zh:'';$('rBodyKo').value=r?r.body.ko:'';
+  $('rForm').classList.remove('hidden');
+}
+$('rAddBtn').addEventListener('click',()=>openResumeForm(null));
+$('rCancelBtn').addEventListener('click',()=>$('rForm').classList.add('hidden'));
+$('rSaveBtn').addEventListener('click',()=>{
+  const f=resumeFields();if(!f.title.zh||!f.title.ko)return flash('contentMsg',t('jobIncomplete'),'bad');
+  if(rEditId)PACKET.resumeSamples=PACKET.resumeSamples.map(x=>x.id===rEditId?{...f,id:rEditId}:x);
+  else PACKET.resumeSamples=[...PACKET.resumeSamples,{...f,id:matId(PACKET.resumeSamples)}];
+  $('rForm').classList.add('hidden');afterMaterialChange();flash('contentMsg',t('jobSaved'),'ok');
+});
+function renderResume(){
+  const list=$('rList');list.replaceChildren();const arr=PACKET.resumeSamples||[];
+  if(!arr.length){const e=document.createElement('div');e.className='note';e.textContent=t('matEmpty');list.append(e);return;}
+  arr.forEach(r=>list.append(matRow(r.title?r.title[lang]:'',()=>openResumeForm(r),()=>{PACKET.resumeSamples=arr.filter(x=>x.id!==r.id);afterMaterialChange();})));
+}
+
+// ===== 新增素材模块通用 CRUD 工厂 =====
+function matCrud(o){
+  let editId=null;
+  const arr=()=>PACKET[o.key]||[];
+  $(o.add).addEventListener('click',()=>openForm(null));
+  $(o.cancel).addEventListener('click',()=>$(o.form).classList.add('hidden'));
+  $(o.save).addEventListener('click',()=>{
+    const f=o.fields();
+    if(o.valid&&!o.valid(f)) return flash('contentMsg',t('jobIncomplete'),'bad');
+    if(editId) PACKET[o.key]=arr().map(x=>x.id===editId?{...f,id:editId}:x);
+    else PACKET[o.key]=[...arr(),{...f,id:matId(arr())}];
+    $(o.form).classList.add('hidden'); afterMaterialChange(); flash('contentMsg',t('jobSaved'),'ok');
+  });
+  function openForm(rec){
+    editId=rec?rec.id:null;
+    o.fill(rec);
+    $(o.form).classList.remove('hidden');
+  }
+  function render(){
+    const el=$(o.list); el.replaceChildren(); const a=arr();
+    if(!a.length){const e=document.createElement('div');e.className='note';e.textContent=t('matEmpty');el.append(e);return;}
+    a.forEach(rec=>el.append(matRow(o.label(rec),()=>openForm(rec),()=>{PACKET[o.key]=arr().filter(x=>x.id!==rec.id);afterMaterialChange();})));
+  }
+  return {render, openForm};
+}
+
+// 前辈 / 导师
+const Mentors=matCrud({
+  key:'mentors', form:'ntForm', add:'ntAddBtn', cancel:'ntCancelBtn', save:'ntSaveBtn', list:'ntList',
+  fields(){return {name:{zh:$('ntNameZh').value.trim(),ko:$('ntNameKo').value.trim()},role:{zh:$('ntRoleZh').value.trim(),ko:$('ntRoleKo').value.trim()},photo:$('ntPhoto').value.trim(),bio:{zh:$('ntBioZh').value.trim(),ko:$('ntBioKo').value.trim()}};},
+  valid(f){return f.name.zh&&f.name.ko;},
+  fill(r){$('ntNameZh').value=r&&r.name?r.name.zh:'';$('ntNameKo').value=r&&r.name?r.name.ko:'';$('ntRoleZh').value=r&&r.role?r.role.zh:'';$('ntRoleKo').value=r&&r.role?r.role.ko:'';$('ntPhoto').value=r?r.photo||'':'';$('ntBioZh').value=r&&r.bio?r.bio.zh:'';$('ntBioKo').value=r&&r.bio?r.bio.ko:'';},
+  label(m){return (m.name?m.name[lang]:'')+(m.role?' · '+m.role[lang]:'');}
+});
+const renderMentors=Mentors.render;
+
+// FAQ 问答
+const Faqs=matCrud({
+  key:'faqs', form:'fqForm', add:'fqAddBtn', cancel:'fqCancelBtn', save:'fqSaveBtn', list:'fqList',
+  fields(){return {q:{zh:$('fqQZh').value.trim(),ko:$('fqQKo').value.trim()},a:{zh:$('fqAZh').value.trim(),ko:$('fqAKo').value.trim()}};},
+  valid(f){return f.q.zh&&f.q.ko;},
+  fill(r){$('fqQZh').value=r&&r.q?r.q.zh:'';$('fqQKo').value=r&&r.q?r.q.ko:'';$('fqAZh').value=r&&r.a?r.a.zh:'';$('fqAKo').value=r&&r.a?r.a.ko:'';},
+  label(f){return f.q?f.q[lang]:'';}
+});
+const renderFaqs=Faqs.render;
+
+// 签证 / 留学资料
+const Docs=matCrud({
+  key:'docs', form:'dcForm', add:'dcAddBtn', cancel:'dcCancelBtn', save:'dcSaveBtn', list:'dcList',
+  fields(){return {title:{zh:$('dcTitleZh').value.trim(),ko:$('dcTitleKo').value.trim()},desc:{zh:$('dcDescZh').value.trim(),ko:$('dcDescKo').value.trim()},url:$('dcUrl').value.trim()};},
+  valid(f){return f.title.zh&&f.title.ko;},
+  fill(r){$('dcTitleZh').value=r&&r.title?r.title.zh:'';$('dcTitleKo').value=r&&r.title?r.title.ko:'';$('dcDescZh').value=r&&r.desc?r.desc.zh:'';$('dcDescKo').value=r&&r.desc?r.desc.ko:'';$('dcUrl').value=r?r.url||'':'';},
+  label(d){return d.title?d.title[lang]:'';}
+});
+const renderDocs=Docs.render;
+
+// 分类标签
+const Tags=matCrud({
+  key:'tags', form:'tgForm', add:'tgAddBtn', cancel:'tgCancelBtn', save:'tgSaveBtn', list:'tgList',
+  fields(){return {scope:$('tgScope').value,label:{zh:$('tgLabelZh').value.trim(),ko:$('tgLabelKo').value.trim()}};},
+  valid(f){return f.label.zh&&f.label.ko;},
+  fill(r){$('tgScope').value=r?r.scope||'industry':'industry';$('tgLabelZh').value=r&&r.label?r.label.zh:'';$('tgLabelKo').value=r&&r.label?r.label.ko:'';},
+  label(t){return t.label?t.label[lang]:'';}
+});
+const renderTags=Tags.render;
+
+// 首页轮播 Banner
+const Slides=matCrud({
+  key:'slides', form:'slForm', add:'slAddBtn', cancel:'slCancelBtn', save:'slSaveBtn', list:'slList',
+  fields(){return {image:$('slImage').value.trim(),title:{zh:$('slTitleZh').value.trim(),ko:$('slTitleKo').value.trim()},sub:{zh:$('slSubZh').value.trim(),ko:$('slSubKo').value.trim()},link:$('slLink').value.trim()};},
+  valid(f){return f.image&&f.title.zh&&f.title.ko;},
+  fill(r){$('slImage').value=r?r.image||'':'';$('slTitleZh').value=r&&r.title?r.title.zh:'';$('slTitleKo').value=r&&r.title?r.title.ko:'';$('slSubZh').value=r&&r.sub?r.sub.zh:'';$('slSubKo').value=r&&r.sub?r.sub.ko:'';$('slLink').value=r?r.link||'':'';},
+  label(s){return s.title?s.title[lang]:'';}
+});
+const renderSlides=Slides.render;
+
+// 留言板（只读列表 + 删除，访客在主站提交）
+function renderMessages(){
+  const list=$('msList'); list.replaceChildren(); const arr=PACKET.messages||[];
+  if(!arr.length){const e=document.createElement('div');e.className='note';e.textContent=t('matEmpty');list.append(e);return;}
+  arr.slice().reverse().forEach(m=>{
+    const row=document.createElement('div'); row.className='linkrow';
+    const u=document.createElement('span'); u.className='u';
+    const who=m.author||t('msgAuthor');
+    const txt=m.text?(m.text[lang]||''):'';
+    u.textContent=who+' · '+txt;
+    const meta=document.createElement('span'); meta.className='tag'; meta.textContent=m.time||t('msgTime');
+    const btns=document.createElement('div'); btns.style.display='flex'; btns.style.gap='8px';
+    const del=document.createElement('button'); del.className='btn ghost'; del.type='button'; del.style.color='var(--bad)'; del.textContent=t('del');
+    del.addEventListener('click',()=>{if(confirm(t('confirmDel'))){PACKET.messages=arr.filter(x=>x.id!==m.id);afterMaterialChange();}});
+    btns.append(del); row.append(u, meta, btns); list.append(row);
+  });
+}
+$('jAddBtn').addEventListener('click', () => openJobForm(null));
+$('jCancelBtn').addEventListener('click', closeJobForm);
+$('jCountry').addEventListener('change', fillJobCities);
+$('jCat').addEventListener('change', fillJobSubs);
+$('jSaveBtn').addEventListener('click', () => {
+  const f = jobFields();
+  if(!jobValid(f)){ flash('contentMsg', t('jobIncomplete'), 'bad'); return; }
+  if(jEditId){
+    PACKET.jobs = (PACKET.jobs || []).map(x => x.id === jEditId ? { ...f, id: jEditId } : x);
+  } else {
+    const id = 'MAN-' + String((PACKET.jobs || []).length + 1).padStart(2, '0');
+    PACKET.jobs = [...(PACKET.jobs || []), { ...f, id }];
+  }
+  closeJobForm(); afterJobChange();
+  flash('contentMsg', t('jobSaved'), 'ok');
+});
 
 async function refreshStatus(){
   const base = apiBase();
@@ -675,6 +1347,16 @@ async function refreshStatus(){
       PACKET.videos = Array.isArray(j.data.videos) ? j.data.videos : PACKET.videos;
       PACKET.posts = Array.isArray(j.data.posts) ? j.data.posts : PACKET.posts;
       PACKET.news = Array.isArray(j.data.news) ? j.data.news : PACKET.news;
+      PACKET.jobs = Array.isArray(j.data.jobs) ? j.data.jobs : (PACKET.jobs || []);
+      PACKET.interview = Array.isArray(j.data.interview) ? j.data.interview : (PACKET.interview || []);
+      PACKET.analysisTemplates = Array.isArray(j.data.analysisTemplates) ? j.data.analysisTemplates : (PACKET.analysisTemplates || []);
+      PACKET.resumeSamples = Array.isArray(j.data.resumeSamples) ? j.data.resumeSamples : (PACKET.resumeSamples || []);
+      PACKET.mentors = Array.isArray(j.data.mentors) ? j.data.mentors : (PACKET.mentors || []);
+      PACKET.faqs = Array.isArray(j.data.faqs) ? j.data.faqs : (PACKET.faqs || []);
+      PACKET.docs = Array.isArray(j.data.docs) ? j.data.docs : (PACKET.docs || []);
+      PACKET.tags = Array.isArray(j.data.tags) ? j.data.tags : (PACKET.tags || []);
+      PACKET.slides = Array.isArray(j.data.slides) ? j.data.slides : (PACKET.slides || []);
+      PACKET.messages = Array.isArray(j.data.messages) ? j.data.messages : (PACKET.messages || []);
       PACKET.settings = j.data.settings || {};
       box.className = 'status ok';
       $('connText').textContent = t('connOk') + (j.updatedAt ? ' · ' + new Date(j.updatedAt).toLocaleString() : '');
@@ -700,6 +1382,16 @@ $('btnLoad').addEventListener('click', async () => {
       PACKET.videos = Array.isArray(j.data.videos) ? j.data.videos : PACKET.videos;
       PACKET.posts = Array.isArray(j.data.posts) ? j.data.posts : PACKET.posts;
       PACKET.news = Array.isArray(j.data.news) ? j.data.news : PACKET.news;
+      PACKET.jobs = Array.isArray(j.data.jobs) ? j.data.jobs : (PACKET.jobs || []);
+      PACKET.interview = Array.isArray(j.data.interview) ? j.data.interview : (PACKET.interview || []);
+      PACKET.analysisTemplates = Array.isArray(j.data.analysisTemplates) ? j.data.analysisTemplates : (PACKET.analysisTemplates || []);
+      PACKET.resumeSamples = Array.isArray(j.data.resumeSamples) ? j.data.resumeSamples : (PACKET.resumeSamples || []);
+      PACKET.mentors = Array.isArray(j.data.mentors) ? j.data.mentors : (PACKET.mentors || []);
+      PACKET.faqs = Array.isArray(j.data.faqs) ? j.data.faqs : (PACKET.faqs || []);
+      PACKET.docs = Array.isArray(j.data.docs) ? j.data.docs : (PACKET.docs || []);
+      PACKET.tags = Array.isArray(j.data.tags) ? j.data.tags : (PACKET.tags || []);
+      PACKET.slides = Array.isArray(j.data.slides) ? j.data.slides : (PACKET.slides || []);
+      PACKET.messages = Array.isArray(j.data.messages) ? j.data.messages : (PACKET.messages || []);
       PACKET.settings = j.data.settings || {};
     }
     fillEditors(); fillSettings(); renderStats();
@@ -708,7 +1400,7 @@ $('btnLoad').addEventListener('click', async () => {
 });
 
 $('btnDefault').addEventListener('click', () => {
-  PACKET = { videos: DEFAULT_VIDEOS || [], posts: DEFAULT_POSTS || [], news: DEFAULT_NEWS || [], settings: PACKET.settings || {} };
+  PACKET = { videos: DEFAULT_VIDEOS || [], posts: DEFAULT_POSTS || [], news: DEFAULT_NEWS || [], jobs: [], interview: [], analysisTemplates: [], resumeSamples: [], mentors: [], faqs: [], docs: [], tags: [], slides: [], messages: [], settings: PACKET.settings || {} };
   fillEditors(); fillSettings(); renderStats();
   flash('contentMsg', t('defaultLoaded'), 'ok');
 });
@@ -716,12 +1408,14 @@ $('btnDefault').addEventListener('click', () => {
 $('btnSaveContent').addEventListener('click', async () => {
   const base = apiBase();
   if(!base) return flash('contentMsg', t('errNeedApi'), 'bad');
-  let videos, posts, news;
+  let videos, posts, news, jobs;
+  try{ jobs = JSON.parse($('edJobs').value || '[]'); }catch(e){ return flash('contentMsg', t('errParse') + e.message, 'bad'); }
   try{ videos = JSON.parse($('edVideos').value); }catch(e){ return flash('contentMsg', t('errParse') + e.message, 'bad'); }
   try{ posts = JSON.parse($('edPosts').value); }catch(e){ return flash('contentMsg', t('errParse') + e.message, 'bad'); }
   try{ news = JSON.parse($('edNews').value); }catch(e){ return flash('contentMsg', t('errParse') + e.message, 'bad'); }
+  if(!Array.isArray(jobs)) return flash('contentMsg', t('errShape') + 'jobs: array', 'bad');
   try{ validatePacket(videos, posts, news); }catch(e){ return flash('contentMsg', e.message, 'bad'); }
-  PACKET.videos = videos; PACKET.posts = posts; PACKET.news = news;
+  PACKET.jobs = jobs; PACKET.videos = videos; PACKET.posts = posts; PACKET.news = news;
   await putPacket(base, flash.bind(null, 'contentMsg', t('saved'), 'ok'), flash.bind(null, 'contentMsg'), 'contentMsg');
 });
 
@@ -752,16 +1446,39 @@ function fillSettings(){
   $('secMagazine').checked = s.sections ? s.sections.magazine !== false : true;
   $('secVideos').checked = s.sections ? s.sections.videos !== false : true;
   $('secNews').checked = s.sections ? s.sections.news !== false : true;
+  $('setSiteTitleZh').value = (s.siteTitle && s.siteTitle.zh) || '';
+  $('setSiteTitleKo').value = (s.siteTitle && s.siteTitle.ko) || '';
+  $('setFooterZh').value = (s.footer && s.footer.zh) || '';
+  $('setFooterKo').value = (s.footer && s.footer.ko) || '';
+  $('annEnabled').checked = !!(s.announcement && s.announcement.enabled);
+  $('annTextZh').value = (s.announcement && s.announcement.text && s.announcement.text.zh) || '';
+  $('annTextKo').value = (s.announcement && s.announcement.text && s.announcement.text.ko) || '';
+  const p = s.popup || {};
+  $('popupEnabled').checked = !!(p.enabled);
+  $('popupTitleZh').value = (p.title && p.title.zh) || '';
+  $('popupTitleKo').value = (p.title && p.title.ko) || '';
+  $('popupBodyZh').value = (p.body && p.body.zh) || '';
+  $('popupBodyKo').value = (p.body && p.body.ko) || '';
+  $('popupCtaZh').value = (p.ctaText && p.ctaText.zh) || '';
+  $('popupCtaKo').value = (p.ctaText && p.ctaText.ko) || '';
+  $('popupCtaUrl').value = p.ctaUrl || '';
+  $('setPassword').value = '';
 }
 $('btnSaveSettings').addEventListener('click', async () => {
   const base = apiBase();
   if(!base) return flash('settingsMsg', t('errNeedApi'), 'bad');
+  const newPass = $('setPassword').value.trim();
   PACKET.settings = {
     hero: { zh: $('setHeroZh').value.trim(), ko: $('setHeroKo').value.trim() },
     subtitle: { zh: $('setSubZh').value.trim(), ko: $('setSubKo').value.trim() },
     vidSub: { zh: $('setVidSubZh').value.trim(), ko: $('setVidSubKo').value.trim() },
     vidNote: { zh: $('setVidNoteZh').value.trim(), ko: $('setVidNoteKo').value.trim() },
-    sections: { magazine: $('secMagazine').checked, videos: $('secVideos').checked, news: $('secNews').checked }
+    sections: { magazine: $('secMagazine').checked, videos: $('secVideos').checked, news: $('secNews').checked },
+    siteTitle: { zh: $('setSiteTitleZh').value.trim(), ko: $('setSiteTitleKo').value.trim() },
+    footer: { zh: $('setFooterZh').value.trim(), ko: $('setFooterKo').value.trim() },
+    announcement: { enabled: $('annEnabled').checked, text: { zh: $('annTextZh').value.trim(), ko: $('annTextKo').value.trim() } },
+    popup: { enabled: $('popupEnabled').checked, title: { zh: $('popupTitleZh').value.trim(), ko: $('popupTitleKo').value.trim() }, body: { zh: $('popupBodyZh').value.trim(), ko: $('popupBodyKo').value.trim() }, ctaText: { zh: $('popupCtaZh').value.trim(), ko: $('popupCtaKo').value.trim() }, ctaUrl: $('popupCtaUrl').value.trim() },
+    adminPassword: newPass || (PACKET.settings.adminPassword || DEFAULT_PASS)
   };
   await putPacket(base, () => flash('settingsMsg', t('savedSettings'), 'ok'),
     (m) => flash('settingsMsg', m, 'bad'), 'settingsMsg');
@@ -867,13 +1584,31 @@ document.querySelectorAll('#tabs button').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    ['dash','content','tools','settings'].forEach(k => $('pane-' + k).classList.toggle('hidden', k !== btn.dataset.tab));
+    ['dash','content','material','tools','settings'].forEach(k => $('pane-' + k).classList.toggle('hidden', k !== btn.dataset.tab));
     if(btn.dataset.tab === 'tools') renderLinks();
   });
 });
 
+// ---- 密码门禁（前端演示鉴权，非正式服务端校验）----
+function maskVisible(v){ const m=$('authMask'); if(m) m.style.display=v?'flex':'none'; }
+function currentPass(){ return (PACKET.settings && PACKET.settings.adminPassword) || DEFAULT_PASS; }
+function tryAuth(){
+  const p=$('authPass').value;
+  if(p===currentPass()){ localStorage.setItem('cb_admin_auth','1'); maskVisible(false); $('authMsg').textContent=''; }
+  else { $('authMsg').textContent=t('authFail'); }
+}
+if($('authSubmit')){
+  $('authSubmit').addEventListener('click',tryAuth);
+  $('authPass').addEventListener('keydown',e=>{ if(e.key==='Enter') tryAuth(); });
+}
+
 // ---- 初始化 ----
-fillEditors(); fillSettings(); renderStats(); applyLang(); refreshStatus();
+fillAnalysisCats();
+fillEditors(); fillSettings(); renderStats(); renderJobs();
+renderVideos(); renderInterviews(); renderAnalysis(); renderResume();
+renderMentors(); renderFaqs(); renderDocs(); renderTags(); renderSlides(); renderMessages();
+applyLang(); refreshStatus();
+maskVisible(localStorage.getItem('cb_admin_auth')!=='1');
 </script>
 </body>
 </html>
