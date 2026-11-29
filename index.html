@@ -492,11 +492,11 @@ function resumeValidation(){
 }
 // 部署 Worker 后把下面填成你的 Worker 地址，例如 https://cb-translate.你的子域.workers.dev
 // 留空时回退到 Google 公共端点（不稳定，仅供临时使用）。
-const TL_PROXY='https://careerbridge-db.icey0921.workers.dev';
+const TL_PROXY='https://careerbridge-api.icey0921.workers.dev';
 // 管理后台 / D1 内容接口的 Worker 地址（与 TL_PROXY 通常是同一个 Worker）。
 // 部署 Worker 后填成你的 Worker 根地址，例如 https://cb-translate.你的子域.workers.dev。
 // 留空或读取失败时主站静默回退到内置默认内容，不会报错白屏。
-const ADMIN_API='https://careerbridge-db.icey0921.workers.dev';
+const ADMIN_API='https://careerbridge-api.icey0921.workers.dev';
 async function mmTranslate(text,sl,tl){
   const c=new AbortController();const ct=setTimeout(()=>c.abort(),9000);
   try{
