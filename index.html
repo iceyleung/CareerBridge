@@ -10,7 +10,7 @@
 #analysisSlot .assist-dual{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 @media(max-width:850px){#analysisSlot .assist-dual{grid-template-columns:1fr}}
 @media(max-width:600px){.a-table{grid-template-columns:90px 1fr 1fr;font-size:12px}}
-.assist-root{margin-top:24px;min-width:0;overflow-wrap:anywhere}.assist-nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.assist-nav button{min-height:42px}.assist-panel{padding:22px}.auto-tr-row{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}.auto-tr-row button{flex:1 1 0;min-width:160px}.assist-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.assist-field{display:flex;flex-direction:column;gap:5px;min-width:0;font-weight:600}.assist-field input,.assist-field textarea,.assist-version textarea{width:100%;box-sizing:border-box;border:1px solid #c6d7e8;border-radius:8px;padding:10px;font:inherit;color:#16324c;background:white}.assist-field textarea{resize:vertical}.assist-output{margin-top:18px}.assist-dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.assist-version{min-width:0}.assist-version textarea{resize:vertical;min-height:280px;line-height:1.65}.assist-version button{margin-top:8px}.assist-tips{margin-top:24px;border-top:1px solid #d8e5f3;padding-top:12px}.assist-tips p{line-height:1.6}@media(max-width:680px){.assist-fields,.assist-dual{grid-template-columns:1fr}.assist-panel{padding:14px}.assist-nav button{flex:1 1 42%}}
+.assist-root{margin-top:24px;min-width:0;overflow-wrap:anywhere}.assist-nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.assist-nav button{min-height:42px}.assist-nav button.active{background:#1769ca;color:#fff;border-color:#1769ca}.assist-panel{padding:22px}.auto-tr-row{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}.auto-tr-row button{flex:1 1 0;min-width:160px}.assist-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.assist-field{display:flex;flex-direction:column;gap:5px;min-width:0;font-weight:600}.assist-field input,.assist-field textarea,.assist-version textarea{width:100%;box-sizing:border-box;border:1px solid #c6d7e8;border-radius:8px;padding:10px;font:inherit;color:#16324c;background:white}.assist-field textarea{resize:vertical}.assist-output{margin-top:18px}.assist-dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.assist-version{min-width:0}.assist-version textarea{resize:vertical;min-height:280px;line-height:1.65}.assist-version button{margin-top:8px}.assist-tips{margin-top:24px;border-top:1px solid #d8e5f3;padding-top:12px}.assist-tips p{line-height:1.6}@media(max-width:680px){.assist-fields,.assist-dual{grid-template-columns:1fr}.assist-panel{padding:14px}.assist-nav button{flex:1 1 42%}}
 /* ===== CareerBridge 신규 콘텐츠 (슬라이드쇼·매거진·숏폼·카드뉴스·출처) ===== */
 .cb-nav{display:flex;gap:4px;flex-wrap:wrap}
 .cb-nav a{color:#fff;text-decoration:none;padding:7px 11px;border-radius:9px;font-size:13px}
@@ -52,6 +52,8 @@
 .cb-post-ready{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
 .cb-post-ready:hover{transform:translateY(-3px);box-shadow:0 12px 28px #1c4a8318}
 .cb-post-intro{margin:0 0 12px}
+.cb-news-thumb{display:grid;place-items:center;background:linear-gradient(135deg,#1769ca,#2f8fd8)}
+.cb-news-thumb-tag{color:#fff;font-size:13px;font-weight:700;letter-spacing:.02em}
 #realSearch{background:#f4f8ff;border:1px dashed #9ab9e1;border-radius:12px;padding:14px}
 #realSearch .links{margin-top:10px}
 .cb-video-card{background:#fff;border:1px solid #dce8f8;border-radius:15px;overflow:hidden;box-shadow:0 8px 22px #1c4a8310;display:flex;flex-direction:column}
@@ -95,19 +97,13 @@
 .cb-sample-row{display:flex;gap:10px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
 .cb-sample-row label{font-size:13px;font-weight:700;color:#33507a}
 .cb-sample-row select{flex:1;min-width:180px;padding:9px 11px;border:1px solid #c5d5ea;border-radius:9px;font:inherit}
-</style></head><body><header class="top"><div class="topbar"><div class="brand" id="cbBrand">CareerBridge</div><nav class="cb-nav" id="cbNav"><a href="#magazine" data-nav="magazine" data-cb="nav.magazine">매거진</a><a href="#jobs" data-nav="jobs" data-cb="nav.jobs">채용 · 분석</a><a href="#resume" data-nav="resume" data-cb="nav.resume">한중 이력서</a><a href="#interview" data-nav="interview" data-cb="nav.interview">면접 준비</a></nav><button id="language" class="lang" type="button">한국어</button></div><div class="hero cb-hero-stage"><div id="cbSlides" class="cb-slide-wrap"></div><div class="cb-hero-inner"><h1 data-t="hero">连接中韩两国的职业桥梁</h1><p data-t="subtitle">按个人条件了解中韩职业方向，查看真实招聘入口，准备双语简历与面试。</p><div class="cb-hero-actions"><a href="#jobs" class="cb-btn cb-btn-primary" data-cb="hero.ctaJobs">채용정보 바로가기</a><a href="#magazine" class="cb-btn cb-btn-ghost" data-cb="hero.ctaMag">매거진 보기</a></div></div><div class="cb-dots" id="cbDots"></div><div class="cb-controls"><button id="cbPlay" class="cb-dotbtn" type="button" aria-label="play/pause">⏸</button></div></div></header><div id="cbAnnouncement" class="cb-announce" hidden></div><main class="wrap"><div class="cb-view active" data-view="magazine" id="viewMagazine">
+</style></head><body><header class="top"><div class="topbar"><div class="brand" id="cbBrand">CareerBridge</div><nav class="cb-nav" id="cbNav"><a href="#magazine" data-nav="magazine" data-cb="nav.magazine">매거진</a><a href="#jobs" data-nav="jobs" data-cb="nav.jobs">채용 · 분석</a><a href="#resume" data-nav="resume" data-cb="nav.resume">이력서 · 면접</a></nav><button id="language" class="lang" type="button">한국어</button></div><div class="hero cb-hero-stage"><div id="cbSlides" class="cb-slide-wrap"></div><div class="cb-hero-inner"><h1 data-t="hero">连接中韩两国的职业桥梁</h1><p data-t="subtitle">按个人条件了解中韩职业方向，查看真实招聘入口，准备双语简历与面试。</p><div class="cb-hero-actions"><a href="#jobs" class="cb-btn cb-btn-primary" data-cb="hero.ctaJobs">채용정보 바로가기</a><a href="#magazine" class="cb-btn cb-btn-ghost" data-cb="hero.ctaMag">매거진 보기</a></div></div><div class="cb-dots" id="cbDots"></div><div class="cb-controls"><button id="cbPlay" class="cb-dotbtn" type="button" aria-label="play/pause">⏸</button></div></div></header><div id="cbAnnouncement" class="cb-announce" hidden></div><main class="wrap"><div class="cb-view active" data-view="magazine" id="viewMagazine">
 <section class="cb-section" id="cbMagazine">
   <div class="cb-section-head cb-head-row">
     <div><h2 data-cb="mag.title">CareerBridge 매거진</h2><p data-cb="mag.sub">취업 정보와 실제 경험을 공유하는 디지털 콘텐츠</p></div>
   </div>
   <div class="cb-post-grid" id="cbPostGrid"></div>
   <p class="cb-video-note" id="cbVideoNote" data-cb="vid.note"></p>
-</section>
-
-<!-- 카드뉴스 -->
-<section class="cb-section" id="cbNews">
-  <div class="cb-section-head"><h2 data-cb="news.title">한·중 취업 정보 카드뉴스</h2><p data-cb="news.sub">채용 문화와 준비 체크리스트</p></div>
-  <div class="cb-news-grid" id="cbNewsGrid"></div>
 </section>
 
 <!-- 멘토 · 선배 -->
@@ -156,7 +152,6 @@
 <div class="layout" id="cbJobs"><aside class="panel filters"><h2 data-t="filters">筛选与匹配条件</h2><div id="form"></div><div id="error" class="error" role="alert"></div><button id="reset" class="secondary wide" data-t="reset">重置筛选</button><p id="storageWarning" class="foot" hidden></p></aside><section class="panel results"><h2 data-t="jobs">职位推荐与职业分析</h2><div class="meta"><span id="count" aria-live="polite"></span><span id="sort"></span></div><div id="realSearch"></div><div id="analysisSlot"><div class="analysis-head"><span class="analysis-title" data-t="analysisTitle">职业分析</span><button id="gotoReal" class="secondary" type="button"></button></div><div id="analysisPanel"></div></div><div id="cards" class="cards"></div><div id="noResults"></div><button id="more" class="primary more" data-t="more" hidden>加载更多</button></section></div><p class="foot" data-t="footer">本地数据可离线使用。第三方搜索结果可能变化、需要登录或受网络限制；点击链接不保证存在职位。</p></div>
 
 <div class="cb-view" data-view="resume" id="viewResume"><div class="assist-host"></div></div>
-<div class="cb-view" data-view="interview" id="viewInterview"><div class="assist-host"></div></div>
 </main>
 <footer class="cb-sitefoot"><span id="cbFootText" data-t="footer"></span><a class="cb-adminlink" href="admin.html" data-t="adminEntry">管理入口</a></footer>
 
@@ -343,7 +338,7 @@ function resetAll(){salaryDraft=null;state=defaults();countryPrefs={CN:{city:'',
 function translate(){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(x=>x.textContent=t(x.dataset.t));$('language').textContent=lang==='zh'?'한국어':'中文';if(!$('storageWarning').hidden)$('storageWarning').textContent=t('storage');formRender();render();showSalaryError();if(active)drawDialog();if(CLOUD_SETTINGS){if(CLOUD_SETTINGS.announcement)renderAnnouncement(CLOUD_SETTINGS.announcement);if(CLOUD_SETTINGS.siteTitle){const bt=$('cbBrand');if(bt){const cur=lang==='zh'?CLOUD_SETTINGS.siteTitle.zh:CLOUD_SETTINGS.siteTitle.ko;if(cur)bt.textContent=cur;}}}}
 $('language').addEventListener('click',()=>{lang=lang==='zh'?'ko':'zh';save();translate();const gb=$('gotoReal');if(gb)gb.textContent=A('gotoReal')});$('reset').addEventListener('click',resetAll);$('more').addEventListener('click',()=>{visible+=12;save();render()});const gotoBtn=$('gotoReal');if(gotoBtn){gotoBtn.addEventListener('click',()=>{const rs=$('realSearch');if(rs)rs.scrollIntoView({behavior:'smooth',block:'center'});});}$('close').addEventListener('click',closeDialog);$('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeDialog()});document.addEventListener('keydown',e=>{if($('overlay').hidden)return;if(e.key==='Escape')closeDialog();if(e.key==='Tab'){let f=Array.from($('overlay').querySelectorAll('button,a[href]')).filter(x=>!x.disabled);let i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}});restore();translate();
 /* CareerBridge local career-assistance modules: deterministic, offline, no network */
-const ASSIST_TEXT={zh:{nav:['职位推荐','双语简历','面试准备','职业分析'],intro:'仅使用本地规则与预设模板，不是在线AI。请核对全部事实与翻译；资料不会自动上传。',resume:'生成中韩双语简历',interview:'生成双语面试模板',analysis:'生成职业分析',tips:'面试技巧',copy:'复制',copied:'已复制',edit:'可直接编辑生成内容',overwrite:'重新生成会覆盖当前编辑内容。是否继续？',required:'请填写姓名，并至少提供学校、技能或一项真实经历。',missing:'信息不足，以下仅为一般建议。',placeholder:'[请填写真实经历]',name:'姓名 *',contact:'联系方式（可选）',area:'所在地区',target:'意向岗位',school:'学校',educationTime:'学习时间',work:'工作经历（机构、角色、时间、任务及成果）',internship:'实习经历（机构、角色、时间、任务及成果）',campus:'校园项目（项目、角色、时间、任务及成果）',skills:'技能',certs:'证书',strength:'个人优势',improve:'待提升能力',note:'补充说明',none:'未填写',draft:'求职草稿：提交前请核对事实与翻译。',country:'目标国家',category:'目标职业',major:'专业',degree:'学历',lang:'语言能力',experience:'工作年数',career:'职业定位',advantages:'优势分析',gaps:'能力差距',actions:'行动建议',bridge:'职位衔接',warning:'以下对比只基于虚构示例岗位，不代表真实市场要求；匹配度不是录用概率。',prep:'准备建议',introLabel:'自我介绍模板',questions:'面试问题与回答框架',general:'通用问题',specific:'职业专项',copyFail:'复制失败，请手动选择文字复制。',autoTr:'自动译为韩文',autoTrZh:'自动译为中文',autoTrBusy:'翻译中…',autoTrDone:'已自动译为韩文（机器翻译），请逐句核对中韩语义与事实后再生成简历。',autoTrPartial:'部分字段翻译失败（{n} 项），失败项请手动填写韩文。',autoTrFail:'翻译服务暂时不可用（网络受限或服务不可用），请手动填写韩文。',aSummary:'你的筛选条件',aCompare:'中韩岗位对比',aDimSalary:'薪资范围',aDimVisa:'身份与签证',aDimPref:'招聘偏好',aDimCulture:'工作节奏',aDemand:'需求趋势',aForeign:'外国人机会',aCompete:'竞争程度',aCerts:'推荐证书',aPath:'发展路径',aActions:'行动建议',aNoCond:'请先在左侧职位推荐区选择目标国家与职业类别，再生成分析。',aDisclaimer:'本分析基于本地规则与预设模板，仅供参考；行业实时情况以招聘平台为准。',aNoCategory:'未指定职业类别，以下为通用方向建议。',gotoReal:'查看真实职位'},ko:{nav:['채용 추천','한중 이력서','면접 준비','커리어 분석'],intro:'로컬 규칙과 사전 작성된 템플릿을 사용하며 온라인 AI가 아닙니다. 모든 사실과 번역을 확인하세요. 정보는 자동 전송되지 않습니다.',resume:'한중 이력서 생성',interview:'양국어 면접 템플릿 생성',analysis:'커리어 분석 생성',tips:'면접 팁',copy:'복사',copied:'복사됨',edit:'생성된 내용을 직접 수정할 수 있습니다',overwrite:'다시 생성하면 편집 내용이 덮어써집니다. 계속할까요?',required:'이름과 학교, 기술 또는 실제 경험 중 하나 이상을 입력하세요.',missing:'정보가 부족하여 일반적인 조언만 제공합니다.',placeholder:'[실제 경험을 입력하세요]',name:'이름 *',contact:'연락처(선택)',area:'거주 지역',target:'희망 직무명',school:'학교',educationTime:'학업 기간',work:'직장 경력(기관·역할·기간·업무·성과)',internship:'인턴 경험(기관·역할·기간·업무·성과)',campus:'교내 프로젝트(프로젝트·역할·기간·업무·성과)',skills:'보유 기술',certs:'자격증',strength:'강점',improve:'개선할 역량',note:'추가 설명',none:'미입력',draft:'지원용 초안: 제출 전에 사실과 번역을 확인하세요.',country:'희망 국가',category:'희망 분야',major:'전공',degree:'학력',lang:'언어 능력',experience:'정규 근무 연수',career:'직업 방향',advantages:'강점 분석',gaps:'역량 차이',actions:'실행 제안',bridge:'채용공고 연계',warning:'비교 대상은 가상의 예시 공고이며 실제 채용시장 요건이 아닙니다. 매칭 점수는 합격 확률이 아닙니다.',prep:'준비 제안',introLabel:'자기소개 템플릿',questions:'면접 질문과 답변 구성',general:'공통 질문',specific:'직무 질문',copyFail:'복사에 실패했습니다. 텍스트를 직접 선택하여 복사하세요.',autoTr:'한국어 자동 번역',autoTrZh:'중국어 자동 번역',autoTrBusy:'번역 중…',autoTrDone:'한국어로 자동 번역했습니다(기계 번역). 중한 문장과 사실을 대조한 뒤 이력서를 생성하세요.',autoTrPartial:'일부 항목 번역 실패({n}개). 실패 항목은 직접 한국어를 입력하세요.',autoTrFail:'번역 서비스를 일시적으로 사용할 수 없습니다(네트워크 제한 또는 서비스 불가). 한국어를 직접 입력하세요.',aSummary:'선택 조건',aCompare:'한중 직무 비교',aDimSalary:'급여 범위',aDimVisa:'신분·비자',aDimPref:'채용 선호',aDimCulture:'업무 문화',aDemand:'수요 전망',aForeign:'외국인 기회',aCompete:'경쟁 정도',aCerts:'추천 자격증',aPath:'발전 경로',aActions:'실행 제안',aNoCond:'먼저 왼쪽 채용 추천에서 희망 국가와 직무 분야를 선택한 뒤 분석을 생성하세요.',aDisclaimer:'본 분석은 로컬 규칙과 사전 템플릿 기반 참고용이며, 실제 업계 상황은 채용 플랫폼을 확인하세요.',aNoCategory:'직무 분야가 지정되지 않아 일반적인 방향 조언입니다.',gotoReal:'실제 채용 공고 보기'}};
+const ASSIST_TEXT={zh:{nav:['职位推荐','简历','面试准备','职业分析'],profile:'个人资料（简历与面试共用，只需填写一遍）',intro:'仅使用本地规则与预设模板，不是在线AI。请核对全部事实与翻译；资料不会自动上传。',resume:'生成中韩双语简历',interview:'生成双语面试模板',analysis:'生成职业分析',tips:'面试技巧',copy:'复制',copied:'已复制',edit:'可直接编辑生成内容',overwrite:'重新生成会覆盖当前编辑内容。是否继续？',required:'请填写姓名，并至少提供学校、技能或一项真实经历。',missing:'信息不足，以下仅为一般建议。',placeholder:'[请填写真实经历]',name:'姓名 *',contact:'联系方式（可选）',area:'所在地区',target:'意向岗位',school:'学校',educationTime:'学习时间',work:'工作经历（机构、角色、时间、任务及成果）',internship:'实习经历（机构、角色、时间、任务及成果）',campus:'校园项目（项目、角色、时间、任务及成果）',skills:'技能',certs:'证书',strength:'个人优势',improve:'待提升能力',note:'补充说明',none:'未填写',draft:'求职草稿：提交前请核对事实与翻译。',country:'目标国家',category:'目标职业',major:'专业',degree:'学历',lang:'语言能力',experience:'工作年数',career:'职业定位',advantages:'优势分析',gaps:'能力差距',actions:'行动建议',bridge:'职位衔接',warning:'以下对比只基于虚构示例岗位，不代表真实市场要求；匹配度不是录用概率。',prep:'准备建议',introLabel:'自我介绍模板',questions:'面试问题与回答框架',general:'通用问题',specific:'职业专项',copyFail:'复制失败，请手动选择文字复制。',autoTr:'自动译为韩文',autoTrZh:'自动译为中文',autoTrBusy:'翻译中…',autoTrDone:'已自动译为韩文（机器翻译），请逐句核对中韩语义与事实后再生成简历。',autoTrPartial:'部分字段翻译失败（{n} 项），失败项请手动填写韩文。',autoTrFail:'翻译服务暂时不可用（网络受限或服务不可用），请手动填写韩文。',autoTrDoneZh:'已自动译为中文（机器翻译），请逐句核对中韩语义与事实后再生成简历。',autoTrPartialZh:'部分字段翻译失败（{n} 项），失败项请手动填写中文。',autoTrFailZh:'翻译服务暂时不可用（网络受限或服务不可用），请手动填写中文。',aSummary:'你的筛选条件',aCompare:'中韩岗位对比',aDimSalary:'薪资范围',aDimVisa:'身份与签证',aDimPref:'招聘偏好',aDimCulture:'工作节奏',aDemand:'需求趋势',aForeign:'外国人机会',aCompete:'竞争程度',aCerts:'推荐证书',aPath:'发展路径',aActions:'行动建议',aNoCond:'请先在左侧职位推荐区选择目标国家与职业类别，再生成分析。',aDisclaimer:'本分析基于本地规则与预设模板，仅供参考；行业实时情况以招聘平台为准。',aNoCategory:'未指定职业类别，以下为通用方向建议。',gotoReal:'查看真实职位'},ko:{nav:['채용 추천','이력서','면접 준비','커리어 분석'],profile:'개인 정보(이력서·면접 공용, 한 번만 입력)',intro:'로컬 규칙과 사전 작성된 템플릿을 사용하며 온라인 AI가 아닙니다. 모든 사실과 번역을 확인하세요. 정보는 자동 전송되지 않습니다.',resume:'한중 이력서 생성',interview:'양국어 면접 템플릿 생성',analysis:'커리어 분석 생성',tips:'면접 팁',copy:'복사',copied:'복사됨',edit:'생성된 내용을 직접 수정할 수 있습니다',overwrite:'다시 생성하면 편집 내용이 덮어써집니다. 계속할까요?',required:'이름과 학교, 기술 또는 실제 경험 중 하나 이상을 입력하세요.',missing:'정보가 부족하여 일반적인 조언만 제공합니다.',placeholder:'[실제 경험을 입력하세요]',name:'이름 *',contact:'연락처(선택)',area:'거주 지역',target:'희망 직무명',school:'학교',educationTime:'학업 기간',work:'직장 경력(기관·역할·기간·업무·성과)',internship:'인턴 경험(기관·역할·기간·업무·성과)',campus:'교내 프로젝트(프로젝트·역할·기간·업무·성과)',skills:'보유 기술',certs:'자격증',strength:'강점',improve:'개선할 역량',note:'추가 설명',none:'미입력',draft:'지원용 초안: 제출 전에 사실과 번역을 확인하세요.',country:'희망 국가',category:'희망 분야',major:'전공',degree:'학력',lang:'언어 능력',experience:'정규 근무 연수',career:'직업 방향',advantages:'강점 분석',gaps:'역량 차이',actions:'실행 제안',bridge:'채용공고 연계',warning:'비교 대상은 가상의 예시 공고이며 실제 채용시장 요건이 아닙니다. 매칭 점수는 합격 확률이 아닙니다.',prep:'준비 제안',introLabel:'자기소개 템플릿',questions:'면접 질문과 답변 구성',general:'공통 질문',specific:'직무 질문',copyFail:'복사에 실패했습니다. 텍스트를 직접 선택하여 복사하세요.',autoTr:'한국어 자동 번역',autoTrZh:'중국어 자동 번역',autoTrBusy:'번역 중…',autoTrDone:'한국어로 자동 번역했습니다(기계 번역). 중한 문장과 사실을 대조한 뒤 이력서를 생성하세요.',autoTrPartial:'일부 항목 번역 실패({n}개). 실패 항목은 직접 한국어를 입력하세요.',autoTrFail:'번역 서비스를 일시적으로 사용할 수 없습니다(네트워크 제한 또는 서비스 불가). 한국어를 직접 입력하세요.',autoTrDoneZh:'중국어로 자동 번역했습니다(기계 번역). 중한 문장과 사실을 대조한 뒤 이력서를 생성하세요.',autoTrPartialZh:'일부 항목 번역 실패({n}개). 실패 항목은 직접 중국어를 입력하세요.',autoTrFailZh:'번역 서비스를 일시적으로 사용할 수 없습니다(네트워크 제한 또는 서비스 불가). 중국어를 직접 입력하세요.',aSummary:'선택 조건',aCompare:'한중 직무 비교',aDimSalary:'급여 범위',aDimVisa:'신분·비자',aDimPref:'채용 선호',aDimCulture:'업무 문화',aDemand:'수요 전망',aForeign:'외국인 기회',aCompete:'경쟁 정도',aCerts:'추천 자격증',aPath:'발전 경로',aActions:'실행 제안',aNoCond:'먼저 왼쪽 채용 추천에서 희망 국가와 직무 분야를 선택한 뒤 분석을 생성하세요.',aDisclaimer:'본 분석은 로컬 규칙과 사전 템플릿 기반 참고용이며, 실제 업계 상황은 채용 플랫폼을 확인하세요.',aNoCategory:'직무 분야가 지정되지 않아 일반적인 방향 조언입니다.',gotoReal:'실제 채용 공고 보기'}};
 const A=key=>ASSIST_TEXT[lang][key];
 const ASSIST_FIELDS=['name','contact','area','target','school','educationTime','work','internship','campus','skills','certs','strength','improve','note'];
 const ASSIST_LONG=new Set(['work','internship','campus','skills','strength','improve','note']);
@@ -361,42 +356,53 @@ const categoryQuestions={it:['你如何排查程序错误？','오류를 어떻�
 function assistSection(){assistRender();}
 function safeNode(tag,cls,text){return el(tag,cls,text)}
 function fieldLine(key){
- let wrap=safeNode('div','assist-field');let label=safeNode('label','',A(key));label.htmlFor='assist-'+key;wrap.append(label);
- let input=document.createElement(ASSIST_LONG.has(key)?'textarea':'input');input.id='assist-'+key;input.value=assistantData[key];
- if(input.tagName==='TEXTAREA')input.rows=3;input.maxLength=3000;
- input.addEventListener('input',()=>{assistantData[key]=input.value});wrap.append(input);
+ const zh=lang==='zh';
+ const wrap=safeNode('div','assist-field');
+ // 第一栏：原文（中文版填中文，韩文版填韩文）
+ const srcVar=zh?assistantData:assistantKorean;
+ const srcLabel=safeNode('label','',A(key));srcLabel.htmlFor='assist-src-'+key;wrap.append(srcLabel);
+ const srcInput=document.createElement(ASSIST_LONG.has(key)?'textarea':'input');srcInput.id='assist-src-'+key;srcInput.value=srcVar[key];
+ if(srcInput.tagName==='TEXTAREA')srcInput.rows=3;srcInput.maxLength=3000;
+ srcInput.addEventListener('input',()=>{srcVar[key]=srcInput.value});wrap.append(srcInput);
  if(key!=='name'&&key!=='contact'){
-  let koLabel=safeNode('label','',lang==='zh'?'韩文内容（可点上方“自动译为韩文”生成，再人工核对）':'대응 한국어 내용（위의 자동 번역 버튼으로 생성 후 직접 확인）');
-  koLabel.htmlFor='assist-ko-'+key;wrap.append(koLabel);
-  let koInput=document.createElement(ASSIST_LONG.has(key)?'textarea':'input');koInput.id='assist-ko-'+key;
-  koInput.value=assistantKorean[key];koInput.maxLength=3000;if(koInput.tagName==='TEXTAREA')koInput.rows=2;
-  koInput.addEventListener('input',()=>{assistantKorean[key]=koInput.value});wrap.append(koInput);
+  // 第二栏：译文（中文版填韩文，韩文版填中文）
+  const tgtVar=zh?assistantKorean:assistantData;
+  const tgtLabel=safeNode('label','',zh?'韩文（可自动翻译后人工核对）':'중국어(자동 번역 후 직접 확인)');
+  tgtLabel.htmlFor='assist-tgt-'+key;wrap.append(tgtLabel);
+  const tgtInput=document.createElement(ASSIST_LONG.has(key)?'textarea':'input');tgtInput.id='assist-tgt-'+key;
+  tgtInput.value=tgtVar[key];tgtInput.maxLength=3000;if(tgtInput.tagName==='TEXTAREA')tgtInput.rows=2;
+  tgtInput.addEventListener('input',()=>{tgtVar[key]=tgtInput.value});wrap.append(tgtInput);
  }
  return wrap;
 }
-function assistRender(){let host=document.querySelector('.cb-view.active .assist-host');if(!host)return;host.replaceChildren();if(assistantTab==='jobs')return;let panel=safeNode('section','panel assist-panel');panel.append(safeNode('h2','',ASSIST_TEXT[lang].nav[['jobs','resume','interview'].indexOf(assistantTab)]),safeNode('p','foot',A('intro')));
+function assistRender(){let host=document.querySelector('.cb-view.active .assist-host');if(!host)return;host.replaceChildren();if(assistantTab==='jobs')return;
+ let panel=safeNode('section','panel assist-panel');
+ panel.append(safeNode('h2','',A('profile')),safeNode('p','foot',A('intro')));
  let grid=safeNode('div','assist-fields');ASSIST_FIELDS.forEach(k=>grid.append(fieldLine(k)));panel.append(grid);
- let action=safeNode('button','primary',A(assistantTab));action.type='button';action.addEventListener('click',()=>generateAssist(assistantTab));
-if(assistantTab==='resume'){
-  const sampleRow=safeNode('div','cb-sample-row');
-  const sampleLabel=safeNode('label','',lang==='zh'?'参考范文':'참고 샘플');
-  const sel=document.createElement('select');sel.id='resumeSampleSelect';
-  const ph=safeNode('option','',lang==='zh'?'选择范文（可选）':'샘플 선택(선택)');sel.append(ph);
-  (CLOUD_RESUME||[]).forEach((sm,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=sm.title[lang];sel.append(o);});
-  sel.addEventListener('change',()=>{const i=Number(sel.value);if(isNaN(i)||!CLOUD_RESUME[i])return;const sm=CLOUD_RESUME[i];const zh=document.getElementById('assist-work'),ko=document.getElementById('assist-ko-work');if(zh)zh.value=(sm.body&&sm.body.zh)||'';if(ko)ko.value=(sm.body&&sm.body.ko)||'';assistantData.work=zh?zh.value:'';assistantKorean.work=ko?ko.value:'';});
-  sampleRow.append(sampleLabel,sel);panel.append(sampleRow);
-  const trRow=safeNode('div','auto-tr-row');
-  const bKo=safeNode('button','secondary','');bKo.type='button';bKo.id='autoTrKoBtn';bKo.textContent=A('autoTr');bKo.addEventListener('click',()=>autoTranslate('ko'));
-  const bZh=safeNode('button','secondary','');bZh.type='button';bZh.id='autoTrZhBtn';bZh.textContent=A('autoTrZh');bZh.addEventListener('click',()=>autoTranslate('zh'));
-  trRow.append(bKo,bZh);panel.append(trRow);
-}
-panel.append(action);let err=safeNode('p','error');err.id='assistError';err.setAttribute('role','alert');panel.append(err);if(assistantTab==='interview'){let tip=safeNode('div','assist-tips');tip.append(safeNode('h3','',A('tips')));currentTips().forEach((pair,i)=>tip.append(safeNode('p','',(i+1)+'. '+pair[lang==='zh'?0:1])));panel.append(tip)}let result=safeNode('div','assist-output');result.id='assistOutput';panel.append(result);host.append(panel);showAssistOutput();}
+ const sampleRow=safeNode('div','cb-sample-row');
+ const sampleLabel=safeNode('label','',lang==='zh'?'参考范文':'참고 샘플');
+ const sel=document.createElement('select');sel.id='resumeSampleSelect';
+ const ph=safeNode('option','',lang==='zh'?'选择范文（可选）':'샘플 선택(선택)');sel.append(ph);
+ (CLOUD_RESUME||[]).forEach((sm,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=sm.title[lang];sel.append(o);});
+ sel.addEventListener('change',()=>{const i=Number(sel.value);if(isNaN(i)||!CLOUD_RESUME[i])return;const sm=CLOUD_RESUME[i];assistantData.work=(sm.body&&sm.body.zh)||'';assistantKorean.work=(sm.body&&sm.body.ko)||'';assistRender();});
+ sampleRow.append(sampleLabel,sel);panel.append(sampleRow);
+ const trRow=safeNode('div','auto-tr-row');
+ const trBtn=safeNode('button','primary',lang==='zh'?A('autoTr'):A('autoTrZh'));
+ trBtn.type='button';trBtn.id='autoTrBtn';trBtn.addEventListener('click',()=>autoTranslate());
+ trRow.append(trBtn);panel.append(trRow);
+ const actRow=safeNode('div','auto-tr-row');
+ const bResume=safeNode('button','primary',A('resume'));bResume.type='button';bResume.addEventListener('click',()=>generateAssist('resume'));
+ const bInter=safeNode('button','primary',A('interview'));bInter.type='button';bInter.addEventListener('click',()=>generateAssist('interview'));
+ actRow.append(bResume,bInter);panel.append(actRow);
+ let err=safeNode('p','error');err.id='assistError';err.setAttribute('role','alert');panel.append(err);
+ let result=safeNode('div','assist-output');result.id='assistOutput';panel.append(result);host.append(panel);showAssistOutput();}
 function sourceValue(k){return assistantData[k].trim()}
+function filledAny(k){return assistantData[k].trim()||assistantKorean[k].trim()}
 function selectedFacts(){let c=state.country?state.country==='CN'?(lang==='zh'?'中国':'중국'):(lang==='zh'?'韩国':'한국'):'';return {country:c,category:state.category?catName(state.category):'',major:state.major?majorName(state.major):'',degree:state.graduated?t(state.graduated==='none'?'degreeNone':state.graduated):state.studying?TXT[locale][state.studying==='none'?'degreeNone':state.studying]:'',languages:['zh','ko','en'].filter(k=>state[k]).map(k=>tr(langNames[k])+' '+(Number(state[k])===4?t('native'):t(['','basic','mid','high'][Number(state[k])]))).join(', '),years:state.years};}
 function assistFacts(locale){let original=lang;lang=locale;let f=selectedFacts();lang=original;return f;}
 function freeText(key,locale){
  if(locale==='zh')return sourceValue(key);
- const ko=assistantKorean[key].trim();if(key==='contact')return sourceValue(key);if(ko&&sourceValue(key))return ko;
+ const ko=assistantKorean[key].trim();if(key==='contact'||key==='name')return sourceValue(key);if(ko&&sourceValue(key))return ko;
  return sourceValue(key)?'[한국어 번역 입력 필요: '+ASSIST_TEXT.ko[key]+']':'';
 }
 // Each newline is an independent user-provided entry. Sort entries with explicit YYYY-MM
@@ -407,7 +413,7 @@ function chronologicalExperience(key,locale){
  const date=x=>{const m=x.match(/(?:19|20)\d{2}(?:[./-](?:0?[1-9]|1[0-2]))?/);if(!m)return null;const parts=m[0].split(/[./-]/);return Number(parts[0])*12+(Number(parts[1]||1)-1)};
  return entries.map((text,i)=>({text,i,date:date(text)})).sort((a,b)=>a.date===null&&b.date===null?a.i-b.i:a.date===null?1:b.date===null?-1:b.date-a.date||a.i-b.i).map(x=>x.text).join('\n');
 }
-function resumeText(locale){let z=locale==='zh',f=assistFacts(locale),parts=[];let heading=(cn,kr)=>z?cn:kr;let add=(title,rows)=>{let filled=rows.filter(x=>x[1]);if(filled.length)parts.push(heading(title[0],title[1])+'\n'+filled.map(x=>'• '+heading(x[0][0],x[0][1])+': '+x[1]).join('\n'))};parts.push((z?'求职简历（草稿）':'입사지원 이력서 (초안)')+'\n'+sourceValue('name'));
+function resumeText(locale){let z=locale==='zh',f=assistFacts(locale),parts=[];let heading=(cn,kr)=>z?cn:kr;let add=(title,rows)=>{let filled=rows.filter(x=>x[1]);if(filled.length)parts.push(heading(title[0],title[1])+'\n'+filled.map(x=>'• '+heading(x[0][0],x[0][1])+': '+x[1]).join('\n'))};parts.push((z?'求职简历（草稿）':'입사지원 이력서 (초안)')+'\n'+freeText('name',locale));
 add(['个人信息','개인 정보'],[[['联系方式','연락처'],freeText('contact',locale)],[['所在地区','거주 지역'],freeText('area',locale)]]);
 add(['求职意向','지원 목표'],[[['国家','국가'],f.country],[['职业领域','직무 분야'],f.category],[['意向岗位','희망 직무'],freeText('target',locale)]]);
 add(['教育背景','학력'],[[['学校','학교'],freeText('school',locale)],[['专业','전공'],f.major],[['已取得学历','취득 학력'],state.graduated?TXT[locale][state.graduated==='none'?'degreeNone':state.graduated]:''],[['在读学历','재학 학력'],state.studying?TXT[locale][state.studying==='none'?'degreeNone':state.studying]:''],[['学习时间','학업 기간'],freeText('educationTime',locale)]]);
@@ -421,7 +427,7 @@ function interviewText(locale){
  let q=z?['请介绍一下自己。','为什么选择这个职业方向？','请描述一次团队合作经历。','遇到困难时你如何解决？','你如何学习新技能？']:['자기소개를 해주세요.','이 직무를 선택한 이유는 무엇인가요?','협업 경험을 설명해 주세요.','어려운 문제를 어떻게 해결했나요?','새로운 역량을 어떻게 학습하나요?'];
  let specific=categoryQuestions[state.category]||['你会如何开展这类岗位的工作？','이 직무의 업무를 어떻게 시작하겠습니까?'];
  let lines=[z?'自我介绍模板':'자기소개 템플릿',
- (z?'您好，我是':'안녕하세요, 저는 ')+(sourceValue('name')||p)+(z?'。':'입니다.')+
+ (z?'您好，我是':'안녕하세요, 저는 ')+(freeText('name',locale)||p)+(z?'。':'입니다.')+
  (school?(z?' 我就读/毕业于':' 저는 ')+school+(z?'。':'에서 공부했습니다.'):'')+
  (target?(z?' 目标岗位是':' 희망 직무는 ')+target+(z?'。':'입니다.'):'')+
  (f.category?(z?' 职业领域是':' 직무 분야는 ')+f.category+(z?'。':'입니다.'):'')+
@@ -480,9 +486,9 @@ function catNameLocale(id){return CATEGORIES.find(c=>c.id===id)?.name[lang]||id;
 function clearResumeFieldErrors(){document.querySelectorAll('.assist-field [data-field-error]').forEach(x=>x.remove());document.querySelectorAll('.assist-field [aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));}
 function resumeValidation(){
  clearResumeFieldErrors();const errors=[];
- const add=(key,korean,message)=>{const id='assist-'+(korean?'ko-':'')+key;const input=document.getElementById(id);if(!input)return;input.setAttribute('aria-invalid','true');const msg=safeNode('span','bad',message);msg.dataset.fieldError='1';msg.id=id+'-error';input.setAttribute('aria-describedby',msg.id);input.parentElement.append(msg);errors.push(id)};
- if(!sourceValue('name'))add('name',false,lang==='zh'?'请填写姓名。':'이름을 입력하세요.');
- if(!['school','skills','work','internship','campus'].some(k=>sourceValue(k)))add('school',false,lang==='zh'?'请至少填写学校、技能或一项真实经历。':'학교·기술·실제 경험 중 하나 이상 입력하세요.');
+ const add=(key,target,message)=>{const id=target?'assist-tgt-'+key:'assist-src-'+key;const input=document.getElementById(id);if(!input)return;input.setAttribute('aria-invalid','true');const msg=safeNode('span','bad',message);msg.dataset.fieldError='1';msg.id=id+'-error';input.setAttribute('aria-describedby',msg.id);input.parentElement.append(msg);errors.push(id)};
+ if(!filledAny('name'))add('name',false,lang==='zh'?'请填写姓名。':'이름을 입력하세요.');
+ if(!['school','skills','work','internship','campus'].some(k=>filledAny(k)))add('school',false,lang==='zh'?'请至少填写学校、技能或一项真实经历。':'학교·기술·실제 경험 중 하나 이상 입력하세요.');
  // Do not claim a complete Korean resume while any supplied factual field lacks its counterpart.
  for(const key of ASSIST_FIELDS){if(key==='name'||key==='contact')continue;
   if(sourceValue(key)&&!assistantKorean[key].trim())add(key,true,lang==='zh'?'请填写与中文事实一致的韩文内容，才能生成完整双语简历。':'중국어 원문과 사실이 일치하는 한국어 내용을 입력해야 합니다.');
@@ -514,13 +520,13 @@ async function mmTranslate(text,sl,tl){
 }
 async function translateText(text,sl,tl){
   if(TL_PROXY){
-    const pc=new AbortController();const pt=setTimeout(()=>pc.abort(),9000);
+    const pc=new AbortController();const pt=setTimeout(()=>pc.abort(),4000);
     try{
       const r=await fetch(TL_PROXY,{method:'POST',headers:{'Content-Type':'application/json'},signal:pc.signal,body:JSON.stringify({source:sl,target:tl,text})});
       const j=await r.json();
       if(j&&j.translatedText)return j.translatedText;
-      throw new Error('proxy no result');
-    }finally{clearTimeout(pt);}
+    }catch(_){/* 代理不可达时继续走公共翻译兜底 */}
+    finally{clearTimeout(pt);}
   }
   try{const out=await mmTranslate(text,sl,tl);if(out)return out;}catch(_){}
   const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+sl+'&tl='+tl+'&dt=t&q='+encodeURIComponent(text);
@@ -533,44 +539,58 @@ async function translateText(text,sl,tl){
     return out||null;
   }finally{clearTimeout(timer);}
 }
-async function autoTranslate(dir){
-  const err=document.getElementById('assistError');
-  let done=0,fail=0;
-  err.textContent=A('autoTrBusy');
-  const longKeys=['work','internship','campus'];
-  for(const key of ASSIST_FIELDS){
-    if(key==='name'||key==='contact')continue;
-    const src=dir==='ko'?assistantData[key].trim():assistantKorean[key].trim();
-    if(!src)continue;
-    const dstEl=document.getElementById(dir==='ko'?('assist-ko-'+key):('assist-'+key));
-    if(dir==='ko'?assistantKorean[key].trim():assistantData[key].trim())continue;
-    try{
-      let translated;
-      if(longKeys.includes(key)){
-        const lines=src.split(/\n+/);const outLines=[];
-        for(const ln of lines){const t=ln.trim();if(!t){outLines.push('');continue;}const r=await translateText(t,dir==='ko'?'zh-CN':'ko',dir==='ko'?'ko':'zh-CN');if(!r)throw new Error('empty');outLines.push(r);}
-        translated=outLines.join('\n');
-      }else{
-        const res=await translateText(src,dir==='ko'?'zh-CN':'ko',dir==='ko'?'ko':'zh-CN');
-        if(!res)throw new Error('empty');
-        translated=res;
-      }
-      if(dir==='ko')assistantKorean[key]=translated;else assistantData[key]=translated;
-      if(dstEl)dstEl.value=translated;
-      done++;
-    }catch(e){fail++;}
-  }
-  if(fail&&done===0){err.textContent=A('autoTrFail');}
-  else if(fail){err.textContent=A('autoTrPartial').replace('{n}',String(fail));}
-  else if(done){err.textContent=A('autoTrDone');}
-  else{err.textContent=lang==='zh'?'没有需要翻译的字段（源语言为空，或目标语言已填写）。':'번역할 항목이 없습니다(원문 미입력 또는 대상 언어 이미 작성).';}
+async function autoTranslate(){
+ const err=document.getElementById('assistError');
+ const zh=lang==='zh';
+ const srcVar=zh?assistantData:assistantKorean;
+ const tgtVar=zh?assistantKorean:assistantData;
+ const sl=zh?'zh-CN':'ko', tl=zh?'ko':'zh-CN';
+ let done=0,fail=0;
+ err.textContent=A('autoTrBusy');
+ const longKeys=['work','internship','campus'];
+ for(const key of ASSIST_FIELDS){
+  if(key==='name'||key==='contact')continue;
+  const src=srcVar[key].trim();
+  if(!src)continue;
+  const dstEl=document.getElementById('assist-tgt-'+key);
+  if(tgtVar[key].trim())continue;
+  try{
+   let translated;
+   if(longKeys.includes(key)){
+    const lines=src.split(/\n+/);const outLines=[];
+    for(const ln of lines){const t=ln.trim();if(!t){outLines.push('');continue;}const r=await translateText(t,sl,tl);if(!r)throw new Error('empty');outLines.push(r);}
+    translated=outLines.join('\n');
+   }else{
+    const res=await translateText(src,sl,tl);
+    if(!res)throw new Error('empty');
+    translated=res;
+   }
+   tgtVar[key]=translated;if(dstEl)dstEl.value=translated;done++;
+  }catch(e){fail++;}
+ }
+ const targetKo=zh;
+ if(fail&&done===0){err.textContent=targetKo?A('autoTrFail'):A('autoTrFailZh');}
+ else if(fail){err.textContent=(targetKo?A('autoTrPartial'):A('autoTrPartialZh')).replace('{n}',String(fail));}
+ else if(done){err.textContent=targetKo?A('autoTrDone'):A('autoTrDoneZh');}
+ else{err.textContent=zh?'没有需要翻译的字段（源语言为空，或目标语言已填写）。':'번역할 항목이 없습니다(원문 미입력 또는 대상 언어 이미 작성).';}
+}
+function interviewValidation(){
+ if(!filledAny('name'))return ['name'];
+ if(!['school','skills','work','internship','campus'].some(k=>filledAny(k)))return ['school'];
+ return [];
 }
 function generateAssist(kind){
- const error=document.getElementById('assistError');if(kind==='resume'){
+ const error=document.getElementById('assistError');
+ if(kind==='resume'){
   const errors=resumeValidation();if(errors.length){error.textContent=lang==='zh'?'请先完成标红字段的中韩对应内容；未完成前不会生成或覆盖简历。':'표시된 필드의 중한 대응 내용을 완성하세요. 완료 전에는 이력서를 생성하거나 덮어쓰지 않습니다.';document.getElementById(errors[0])?.focus();return;}
- }else clearResumeFieldErrors();
+ }else{
+  clearResumeFieldErrors();
+  const errs=interviewValidation();
+  if(errs.length){error.textContent=A('required');document.getElementById('assist-'+errs[0])?.focus();return;}
+ }
  error.textContent='';if(generated[kind]&&!confirm(A('overwrite')))return;
- let fn={resume:resumeText,interview:interviewText,analysis:analysisText}[kind];generated[kind]={zh:fn('zh'),ko:fn('ko')};showAssistOutput();
+ let fn={resume:resumeText,interview:interviewText,analysis:analysisText}[kind];generated[kind]={zh:fn('zh'),ko:fn('ko')};
+ assistantTab=kind;showAssistOutput();
 }
 function renderAnalysisPanel(box){
  if(!assistReady||!box)return;
@@ -609,14 +629,28 @@ function renderAnalysisPanel(box){
 }
 function showAssistOutput(){let box=document.getElementById('assistOutput');if(!box)return;box.replaceChildren();
  if(assistantTab==='analysis'){renderAnalysisPanel(box);return;}
- let value=generated[assistantTab];if(!value)return;box.append(safeNode('p','foot',A('draft')));if(assistantTab==='resume')box.append(safeNode('p','bad',lang==='zh'?'若使用了自动翻译，译文为机器翻译结果，请人工核对语义与事实一致性。':'자동 번역을 사용했다면 기계 번역 결과이므로 의미와 사실 일치 여부를 직접 검토하세요.'));let grid=safeNode('div','assist-dual');[['zh','中文'],['ko','한국어']].forEach(([locale,label])=>{let part=safeNode('div','assist-version');part.append(safeNode('h3','',label));let area=document.createElement('textarea');area.value=value[locale];area.rows=17;area.setAttribute('aria-label',label);area.addEventListener('input',()=>{value[locale]=area.value});part.append(area);let copy=safeNode('button','secondary',A('copy'));copy.type='button';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(area.value);copy.textContent=A('copied')}catch(e){area.focus();area.select();try{const ok=document.execCommand('copy');copy.textContent=ok?A('copied'):A('copyFail')}catch(_){copy.textContent=A('copyFail')}}});part.append(copy);grid.append(part)});box.append(grid)}
+ const kinds=['resume','interview'].filter(k=>generated[k]);
+ if(!kinds.length)return;
+ const kind=kinds.includes(assistantTab)?assistantTab:kinds[0];assistantTab=kind;
+ if(kinds.length>1){
+  const nav=safeNode('div','assist-nav');
+  kinds.forEach(k=>{const label=k==='resume'?ASSIST_TEXT[lang].nav[1]:ASSIST_TEXT[lang].nav[2];
+   const b=safeNode('button',k===kind?'secondary active':'secondary',label);b.type='button';
+   b.addEventListener('click',()=>{assistantTab=k;showAssistOutput();});nav.append(b);});
+  box.append(nav);
+ }
+ let value=generated[kind];
+ box.append(safeNode('p','foot',A('draft')));
+ if(kind==='resume')box.append(safeNode('p','bad',lang==='zh'?'若使用了自动翻译，译文为机器翻译结果，请人工核对语义与事实一致性。':'자동 번역을 사용했다면 기계 번역 결과이므로 의미와 사실 일치 여부를 직접 검토하세요.'));
+ if(kind==='interview'){let tip=safeNode('div','assist-tips');tip.append(safeNode('h3','',A('tips')));currentTips().forEach((pair,i)=>tip.append(safeNode('p','',(i+1)+'. '+pair[lang==='zh'?0:1])));box.append(tip);}
+ let grid=safeNode('div','assist-dual');[['zh','中文'],['ko','한국어']].forEach(([locale,label])=>{let part=safeNode('div','assist-version');part.append(safeNode('h3','',label));let area=document.createElement('textarea');area.value=value[locale];area.rows=17;area.setAttribute('aria-label',label);area.addEventListener('input',()=>{value[locale]=area.value});part.append(area);let copy=safeNode('button','secondary',A('copy'));copy.type='button';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(area.value);copy.textContent=A('copied')}catch(e){area.focus();area.select();try{const ok=document.execCommand('copy');copy.textContent=ok?A('copied'):A('copyFail')}catch(_){copy.textContent=A('copyFail')}}});part.append(copy);grid.append(part)});box.append(grid)}
 const originalTranslate=translate;translate=function(){originalTranslate();assistRender();if(window.cbRender)window.cbRender()};assistSection();assistReady=true;
 
 /* ===== CareerBridge 신규 콘텐츠 모듈 (독립 격리) ===== */
 (function(){
   const DICT={
     ko:{
-      "nav.magazine":"매거진","nav.jobs":"채용 · 분석","nav.resume":"한중 이력서","nav.interview":"면접 준비","nav.analysis":"커리어 분석",
+      "nav.magazine":"매거진","nav.jobs":"채용 · 분석","nav.resume":"이력서 · 면접","nav.interview":"면접 준비","nav.analysis":"커리어 분석",
       "hero.ctaJobs":"채용정보 바로가기","hero.ctaMag":"매거진 보기",
       "mag.title":"CareerBridge 매거진","mag.sub":"취업 정보와 실제 경험을 공유하는 디지털 콘텐츠","mag.read":"읽기","mag.pending":"콘텐츠 준비 중",
       "vid.title":"매거진 영상","vid.sub":"유튜브 영상을 사이트 내에서 바로 재생할 수 있습니다","vid.note":"위 영상은 실제 사용자가 공유한 내용이며 참고용입니다.","vid.source":"원본 영상",
@@ -631,7 +665,7 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
       "popup.close":"닫기"
     },
     zh:{
-      "nav.magazine":"杂志","nav.jobs":"职位推荐 · 职业分析","nav.resume":"双语简历","nav.interview":"面试准备","nav.analysis":"职业分析",
+      "nav.magazine":"杂志","nav.jobs":"职位推荐 · 职业分析","nav.resume":"简历 · 面试","nav.interview":"面试准备","nav.analysis":"职业分析",
       "hero.ctaJobs":"查看职位","hero.ctaMag":"浏览杂志",
       "mag.title":"CareerBridge 杂志","mag.sub":"分享求职信息与真实经验的数字内容","mag.read":"阅读","mag.pending":"内容准备中",
       "vid.title":"杂志视频","vid.sub":"可在站内直接播放 YouTube 视频","vid.note":"上述为真实用户视频分享，仅供参考","vid.source":"原视频",
@@ -717,7 +751,7 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
     }catch(_){}
   }
   function applySectionVisibility(){
-    const secs={magazine:'cbMagazine',news:'cbNews'};
+    const secs={magazine:'cbMagazine'};
     const vis=(CLOUD_SETTINGS&&CLOUD_SETTINGS.sections)||{};
     for(const key of Object.keys(secs)){
       const el=document.getElementById(secs[key]);if(!el)continue;
@@ -781,10 +815,26 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
       else{foot.append(cEl("span","",t("mag.read")+" · "+tr(p.read)));card.classList.add("cb-post-ready");card.addEventListener("click",()=>openPost(p));}
       body.append(foot);card.append(body);mount.append(card);
     });
+    // 图文资讯并入杂志网格，不再单列分类
+    NEWS.forEach(n=>{
+      const card=cEl("article","cb-post cb-post-ready");
+      const thumb=cEl("div","cb-post-thumb cb-news-thumb");
+      thumb.append(cEl("span","cb-news-thumb-tag",catLabel("news")));
+      card.append(thumb);
+      const body=cEl("div","cb-post-body");
+      body.append(cEl("h3","",tr(n.title)));
+      body.append(cEl("p","",tr(n.summary)));
+      const foot=cEl("div","cb-post-foot");
+      foot.append(cEl("span","",t("news.more")+" →"));
+      body.append(foot);card.append(body);
+      card.addEventListener("click",()=>openNews(n));
+      mount.append(card);
+    });
   }
 
   function renderVideos(){
     const grid=document.getElementById("cbPostGrid");if(!grid)return;
+    const cards=[];
     VIDEOS.forEach(v=>{
       const card=cEl("article","cb-video-card "+v.ratio);
       const thumb=cEl("div","cb-video-thumb");
@@ -794,20 +844,10 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
       const info=cEl("div","cb-video-info");
       info.append(cEl("h3","",tr(v.title)));
       const meta=cEl("div","cb-video-meta");meta.append(cEl("span","",tr(v.summary)));info.append(meta);
-      card.append(info);grid.append(card);
+      card.append(info);cards.push(card);
     });
-  }
-
-  function renderNews(){
-    const grid=document.getElementById("cbNewsGrid");if(!grid)return;grid.replaceChildren();
-    NEWS.forEach(n=>{
-      const card=cEl("div","cb-news-card");
-      card.append(cEl("h3","",tr(n.title)));
-      card.append(cEl("p","",tr(n.summary)));
-      card.append(cEl("span","cb-news-more",t("news.more")+" →"));
-      card.addEventListener("click",()=>openNews(n));
-      grid.append(card);
-    });
+    // 视频置顶到杂志网格最前，图文资讯排在其后
+    grid.prepend(...cards);
   }
 
   // ---- 前辈 / 导师 ----
@@ -928,16 +968,18 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
     box.onclick=e=>{if(e.target===box)close();};
   }
 
-  window.cbRender=function(){renderStatic();renderPosts();renderVideos();renderNews();renderMentors();renderFaqs();renderDocs();renderTags();renderMessages();bindMessageForm();renderPopup();applySectionVisibility();};
+  window.cbRender=function(){renderStatic();renderPosts();renderVideos();renderMentors();renderFaqs();renderDocs();renderTags();renderMessages();bindMessageForm();renderPopup();applySectionVisibility();};
 
   /* 뷰 전환 (페이지 분할) */
-  const VIEWS=["magazine","jobs","resume","interview"];
+  const VIEWS=["magazine","jobs","resume"];
   function showView(name){
+    let sub="";
     if(name==="analysis")name="jobs";
+    if(name==="interview"){sub="interview";name="resume";}
     if(!VIEWS.includes(name))name="magazine";
     document.querySelectorAll(".cb-view").forEach(v=>v.classList.toggle("active",v.dataset.view===name));
     document.querySelectorAll("#cbNav a").forEach(a=>a.classList.toggle("active",a.dataset.nav===name));
-    assistantTab=(name==="resume"||name==="interview")?name:"jobs";
+    if(name==="resume"){if(sub==="interview")assistantTab="interview";else if(assistantTab==="jobs")assistantTab="resume";}else assistantTab="jobs";
     assistRender();
     if(name==="jobs"){const ap=$("analysisPanel");if(ap)renderAnalysisPanel(ap);}
     window.scrollTo({top:0,behavior:"smooth"});
@@ -1024,7 +1066,7 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
     a.addEventListener("click",e=>{e.preventDefault();showView(a.dataset.nav);history.replaceState(null,"","#"+a.dataset.nav);});
   });
   const start=location.hash.replace("#","");
-  if(start==="analysis")showView("jobs");else if(VIEWS.includes(start))showView(start);else showView("magazine");
-  window.addEventListener("hashchange",()=>{const m=location.hash.replace("#","");if(m==="analysis")showView("jobs");else if(VIEWS.includes(m))showView(m);});
+  if(start==="analysis")showView("jobs");else if(VIEWS.includes(start)||start==="interview")showView(start);else showView("magazine");
+  window.addEventListener("hashchange",()=>{const m=location.hash.replace("#","");if(m==="analysis")showView("jobs");else if(VIEWS.includes(m)||m==="interview")showView(m);});
 })();
 </script></body></html>
