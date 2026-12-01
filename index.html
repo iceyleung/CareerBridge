@@ -52,12 +52,14 @@
 .cb-post-ready{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
 .cb-post-ready:hover{transform:translateY(-3px);box-shadow:0 12px 28px #1c4a8318}
 .cb-post-intro{margin:0 0 12px}
-.cb-news-thumb{display:grid;place-items:center;background:linear-gradient(135deg,#1769ca,#2f8fd8)}
-.cb-news-thumb-tag{color:#fff;font-size:13px;font-weight:700;letter-spacing:.02em}
 #realSearch{background:#f4f8ff;border:1px dashed #9ab9e1;border-radius:12px;padding:14px}
 #realSearch .links{margin-top:10px}
+.cb-video-row{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:16px;margin-bottom:24px}
 .cb-video-card{background:#fff;border:1px solid #dce8f8;border-radius:15px;overflow:hidden;box-shadow:0 8px 22px #1c4a8310;display:flex;flex-direction:column}
 .cb-video-thumb{position:relative;background:#123b82;display:grid;place-items:center;overflow:hidden;aspect-ratio:16/9}
+.cb-video-card.tall .cb-video-thumb{aspect-ratio:9/16;max-height:300px}
+@media(max-width:1000px){.cb-video-row{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.cb-video-row{grid-template-columns:1fr}}
 .cb-video-thumb img{width:100%;height:100%;object-fit:cover}
 .cb-play{position:absolute;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.92);color:#1769ca;border:none;display:grid;place-items:center;box-shadow:0 8px 22px #1c4a8310}
 .cb-play::after{content:"";border-left:15px solid currentColor;border-top:9px solid transparent;border-bottom:9px solid transparent;margin-left:4px}
@@ -66,6 +68,13 @@
 .cb-video-info h3{font-size:13px;line-height:1.4;margin:0}
 .cb-video-meta{display:flex;justify-content:space-between;color:#546b86;font-size:12px}
 .cb-video-note{text-align:center;color:#6b8099;font-size:12.5px;margin:12px 0 0}
+.cb-news-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.cb-news-col{border:1px solid #dce8f8;border-radius:12px;padding:14px;background:#fff;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.cb-news-col:hover{transform:translateY(-3px);box-shadow:0 12px 28px #1c4a8318}
+.cb-news-col .cb-news-chip{font-size:11px;border-radius:18px;padding:3px 9px;background:#e8f2ff;color:#155ab1;display:inline-block;margin-bottom:8px}
+.cb-news-col h3{font-size:15px;margin:0 0 5px;color:#123b82}
+.cb-news-col p{font-size:13px;color:#536985;margin:0}
+@media(max-width:560px){.cb-news-cols{grid-template-columns:1fr}}
 .cb-mini{border:1px solid #c5d5ea;background:#fff;border-radius:8px;padding:6px 10px;font-size:12px;color:#1a5ba6}
 .cb-mini:hover{background:#e8f1fb}
 .cb-news-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -102,7 +111,9 @@
   <div class="cb-section-head cb-head-row">
     <div><h2 data-cb="mag.title">CareerBridge 매거진</h2><p data-cb="mag.sub">취업 정보와 실제 경험을 공유하는 디지털 콘텐츠</p></div>
   </div>
+  <div class="cb-video-row" id="cbVideoRow"></div>
   <div class="cb-post-grid" id="cbPostGrid"></div>
+  <div class="cb-news-cols" id="cbNewsList"></div>
   <p class="cb-video-note" id="cbVideoNote" data-cb="vid.note"></p>
 </section>
 
@@ -713,8 +724,7 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
     {id:1,title:{ko:"한중 이력서 준비 포인트",zh:"中韩双语简历准备要点"},summary:{ko:"이력서 구조, 사진, 학력 순서, 기술 표현, 프로젝트 경험을 점검하세요.",zh:"核对简历结构、照片、学历顺序、技能表述与项目经历。"},detail:{ko:["사진: 일반적으로 정장 또는 단정한 증명사진을 사용하며, 국가별 관행을 확인하세요.","학력 순서: 한국은 보통 최근 학력부터, 중국은 입학 연도 순으로 적는 경우가 많아 지원 양식을 따르세요.","기술 표현: 모호한 단어 대신 도구·프레임워크·수준을 구체적으로 적으세요.","프로젝트 경험: 역할, 수행한 일, 정량적 성과를 STAR 방식으로 정리하세요.","중한 대응: 제출 전에 양국어 문장의 의미와 사실이 일치하는지 직접 대조하세요."],zh:["照片：通常使用正装或整洁证件照，按目标国家惯例选择。","学历顺序：韩国多由最近学历往前写，中国常按入学年份排列，以招聘方格式为准。","技能表述：用具体工具、框架与水平代替笼统形容词。","项目经历：用 STAR 方式写清角色、所做之事与可量化成果。","中韩对应：提交前逐句对照两种语言，确认语义与事实一致。"]}},
     {id:2,title:{ko:"면접 빈출 질문과 답변 틀",zh:"面试高频问题与回答框架"},summary:{ko:"자기소개, 지원 동기, 강점, 경험, 단점, 역질문을 준비하세요.",zh:"准备自我介绍、应聘动机、优势、经历、缺点与反问。"},detail:{ko:["자기소개(30~60초): 지원 직무와 연결되는 강점과 실제 경험을 먼저 제시하세요.","지원 동기: 왜 이 직무·이 기업인지, 본인의 목표와 연결해 설명하세요.","강점과 근거: 강점 하나를 실제 사례와 수치로 뒷받침하세요.","경험 질문: 상황·과제·행동·결과(STAR) 순으로 답변하세요.","단점: 개선하려는 노력과 함께 솔직하게 제시하세요.","역질문: 담당 업무, 팀 협업, 성장 기회에 대해 질문할 내용을 준비하세요."],zh:["自我介绍（30–60 秒）：先给出与目标岗位相关的优势和真实经历。","应聘动机：说明为何选择该岗位与企业，并与个人目标相连。","优势与依据：用真实案例和数据支撑一项优势。","经历问题：按情境、任务、行动、结果（STAR）作答。","缺点：如实说明，并附上正在改进的努力。","反问：准备好询问工作职责、团队协作与成长机会。"]}},
     {id:3,title:{ko:"유학생 취업 비자 · 필요 서류 체크리스트",zh:"留学生就业签证与材料清单"},summary:{ko:"비자 종류, 발급 절차, 준비 서류를 국가별 공고에서 확인하세요.",zh:"按官方公告核对签证类型、办理流程与材料。"},detail:{ko:["비자 종류: 취업비자·구직비자 등 목적에 맞는 종류를 확인하세요.","기본 서류: 여권, 사진, 졸업(예정) 증명서, 성적증명서, 경력·인턴 증명을 준비하세요.","초청·채용 관련: 채용 계약 또는 회사 측 초청 자료가 필요할 수 있습니다.","신청 절차: 관공서·비자 센터의 최신 공고와 서류 제출 방식을 확인하세요.","주의: 최종 요건은 국가별 공식 발표를 따르며, 이 자료는 일반 참고입니다."],zh:["签证类型：确认就业签证、求职签证等与目的相符的类别。","基础材料：护照、照片、毕业（在读）证明、成绩单、实习/经历证明。","聘用材料：可能需要聘用合同或公司出具的邀请材料。","办理流程：查阅官方机关/签证中心的最新公告与提交方式。","注意：最终要求以各国官方发布为准，本资料仅供一般参考。"]}},
-    {id:4,title:{ko:"언어 능력 준비와 증명",zh:"语言能力准备与证明"},summary:{ko:"한국어·중국어·영어 능력과 공인 증명을 미리 정리하세요.",zh:"提前整理韩语、中文、英语能力与官方证明。"},detail:{ko:["한국어: TOPIK 급수와 활용 가능 수준을 기록하세요.","중국어: HSK 급수와 회화·작문 수준을 구분해 적으세요.","영어: CEFR 등급 또는 공인 시험 점수를 기재하세요.","증명서: 유효기간과 발급처를 확인하고, 지원 전 재발급 여부를 점검하세요.","실전: 면접에서는 간결하고 명확하게 의견을 전달하는 연습을 하세요."],zh:["韩语：记录 TOPIK 等级与可运用水平。","中文：区分 HSK 等级与口语、写作水平。","英语：填写 CEFR 等级或官方考试分数。","证明材料：核对有效期与出具机构，投递前确认是否需要重发。","实战：练习在面试中简洁清晰地表达观点。"]}},
-    {id:5,title:{ko:"구직 채널과 지원 준비",zh:"求职渠道与投递准备"},summary:{ko:"플랫폼, 포트폴리오, 지원 시기와 팔로업을 정리하세요.",zh:"梳理平台、作品集、投递时机与跟进节奏。"},detail:{ko:["채널: 국내외 채용 플랫폼, 학교 취업처, 지인 추천을 함께 활용하세요.","포트폴리오: 프로젝트·과제·작업물을 링크나 파일로 정리하세요.","지원 시기: 채용 공고의 마감과 전형 일정을 캘린더에 기록하세요.","맞춤화: 기업·직무에 맞춰 자기소개와 경험 문구를 조정하세요.","팔로업: 제출 후 일정 기간이 지나면 진행 상황을 예의 있게 확인하세요."],zh:["渠道：结合国内外招聘平台、学校就业部门与熟人推荐。","作品集：把项目、课题与作品整理成链接或文件。","投递时机：把招聘截止日期与流程节点记入日历。","定制化：根据企业与岗位调整自我介绍和经历表述。","跟进：提交后经过一段时间，礼貌地询问进展。"]}}
+    {id:4,title:{ko:"언어 능력 준비와 증명",zh:"语言能力准备与证明"},summary:{ko:"한국어·중국어·영어 능력과 공인 증명을 미리 정리하세요.",zh:"提前整理韩语、中文、英语能力与官方证明。"},detail:{ko:["한국어: TOPIK 급수와 활용 가능 수준을 기록하세요.","중국어: HSK 급수와 회화·작문 수준을 구분해 적으세요.","영어: CEFR 등급 또는 공인 시험 점수를 기재하세요.","증명서: 유효기간과 발급처를 확인하고, 지원 전 재발급 여부를 점검하세요.","실전: 면접에서는 간결하고 명확하게 의견을 전달하는 연습을 하세요."],zh:["韩语：记录 TOPIK 等级与可运用水平。","中文：区分 HSK 等级与口语、写作水平。","英语：填写 CEFR 等级或官方考试分数。","证明材料：核对有效期与出具机构，投递前确认是否需要重发。","实战：练习在面试中简洁清晰地表达观点。"]}}
   ];
 
   /* ===== 云端内容合并（D1 /api/content）：任何失败都静默回退内置默认，绝不让主站报错白屏 ===== */
@@ -815,26 +825,21 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
       else{foot.append(cEl("span","",t("mag.read")+" · "+tr(p.read)));card.classList.add("cb-post-ready");card.addEventListener("click",()=>openPost(p));}
       body.append(foot);card.append(body);mount.append(card);
     });
-    // 图文资讯并入杂志网格，不再单列分类
+    // 图文资讯以双栏清单独立展示，与深度文章卡片分开
+    const newsMount=document.getElementById("cbNewsList");
+    if(newsMount)newsMount.replaceChildren();
     NEWS.forEach(n=>{
-      const card=cEl("article","cb-post cb-post-ready");
-      const thumb=cEl("div","cb-post-thumb cb-news-thumb");
-      thumb.append(cEl("span","cb-news-thumb-tag",catLabel("news")));
-      card.append(thumb);
-      const body=cEl("div","cb-post-body");
-      body.append(cEl("h3","",tr(n.title)));
-      body.append(cEl("p","",tr(n.summary)));
-      const foot=cEl("div","cb-post-foot");
-      foot.append(cEl("span","",t("news.more")+" →"));
-      body.append(foot);card.append(body);
+      const card=cEl("article","cb-news-col");
+      card.append(cEl("span","cb-news-chip",catLabel("news")));
+      card.append(cEl("h3","",tr(n.title)));
+      card.append(cEl("p","",tr(n.summary)));
       card.addEventListener("click",()=>openNews(n));
-      mount.append(card);
+      if(newsMount)newsMount.append(card);
     });
   }
 
   function renderVideos(){
-    const grid=document.getElementById("cbPostGrid");if(!grid)return;
-    const cards=[];
+    const grid=document.getElementById("cbVideoRow");if(!grid)return;grid.replaceChildren();
     VIDEOS.forEach(v=>{
       const card=cEl("article","cb-video-card "+v.ratio);
       const thumb=cEl("div","cb-video-thumb");
@@ -844,10 +849,8 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
       const info=cEl("div","cb-video-info");
       info.append(cEl("h3","",tr(v.title)));
       const meta=cEl("div","cb-video-meta");meta.append(cEl("span","",tr(v.summary)));info.append(meta);
-      card.append(info);cards.push(card);
+      card.append(info);grid.append(card);
     });
-    // 视频置顶到杂志网格最前，图文资讯排在其后
-    grid.prepend(...cards);
   }
 
   // ---- 前辈 / 导师 ----
