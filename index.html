@@ -412,6 +412,17 @@ const A=key=>ASSIST_TEXT[lang][key];
 const ASSIST_FIELDS=['name','contact','area','target','school','educationTime','work','internship','campus','skills','certs','strength','improve','note'];
 const ASSIST_LONG=new Set(['work','internship','campus','skills','strength','improve','note']);
 const assistantData=Object.fromEntries(ASSIST_FIELDS.map(k=>[k,'']));const assistantKorean=Object.fromEntries(ASSIST_FIELDS.map(k=>[k,'']));
+const DEFAULT_SAMPLES=[
+ {title:{zh:'中韩贸易 · 跨境运营方向',ko:'중한 무역 · 크로스보더 운영'},fields:{
+  zh:{area:'上海 / 首尔',target:'中韩贸易专员 · 跨境运营',school:'对外经济贸易大学（交换：首尔国立大学）',educationTime:'2022.03 – 2026.06',work:'中韩跨境贸易助理：对接中韩供应商与客户，整理订单与报关资料，协助跟进物流与回款。',internship:'某贸易公司市场部实习：参与中韩产品资料整理、客户回访与展会支持。',campus:'中韩文化交流协会干事：组织中韩学生线上线下交流活动，撰写活动宣传文案。',skills:'中文（母语）、韩语 TOPIK 4、商务邮件、Excel 数据整理、跨境平台基础操作',certs:'TOPIK 4、计算机二级',strength:'熟悉中韩商务礼仪与跨文化沟通，做事细致，能同时处理多语言资料。'},
+  ko:{area:'상하이 / 서울',target:'중한 무역 담당자 · 크로스보더 운영',school:'대외경제무역대학교(교환: 서울국립대학교)',educationTime:'2022.03 – 2026.06',work:'중한 크로스보더 무역 보조: 중한 공급업체·고객 대응, 주문 및 통관 자료 정리, 물류·대금 회수 지원.',internship:'무역회사 마케팅팀 인턴: 중한 제품 자료 정리, 고객 방문 후기, 전시회 지원 참여.',campus:'중한문화교류회 간사: 중한 학생 온·오프라인 교류 행사 기획·홍보 문구 작성.',skills:'중국어(모국어), 한국어 TOPIK 4, 비즈니스 메일, Excel 정리, 크로스보더 플랫폼 기본 운영',certs:'TOPIK 4, 컴퓨터 2급',strength:'중한 비즈니스 예절과 다문화 소통에 익숙하고 꼼꼼하며 다국어 자료를 동시 처리할 수 있습니다.'}}},
+ {title:{zh:'实习转正 · 内容运营方向',ko:'인턴→정규직 · 콘텐츠 운영'},fields:{
+  zh:{area:'杭州',target:'运营助理 · 内容策划',school:'浙江工商大学',educationTime:'2021.09 – 2025.06',internship:'互联网公司运营实习：协助选题、撰写短文案、整理用户评论与数据周报。',campus:'校园公众号编辑：负责推文选题、排版与留言回复，单篇最高阅读 3000+。',skills:'文案撰写、公众号排版、短视频脚本、基础数据分析、PS 基础',certs:'大学英语四级、韩语初级',strength:'学习能力强，愿意从基础运营做起，能快速适应团队节奏。'},
+  ko:{area:'항저우',target:'운영 보조 · 콘텐츠 기획',school:'저장공상대학교',educationTime:'2021.09 – 2025.06',internship:'인터넷 기업 운영 인턴: 주제 선정 지원, 짧은 카피 작성, 사용자 댓글·주간 데이터 정리.',campus:'교내 공식 계정 편집: 글 주제 선정, 레이아웃, 댓글 응답, 최고 조회 3000+.',skills:'카피라이팅, 공식 계정 편집, 숏폼 대본, 기초 데이터 분석, 기본 Photoshop',certs:'대학영어 4급, 한국어 초급',strength:'학습 속도가 빠르고 기초 운영부터 배울 의지가 있으며 팀 리듬에 빠르게 적응합니다.'}}},
+ {title:{zh:'跨境电商 · 海外社媒营销',ko:'크로스보더 커머스 · 해외 SNS 마케팅'},fields:{
+  zh:{area:'广州',target:'跨境电商营销 · 海外社媒运营',school:'广东外语外贸大学',educationTime:'2022.09 – 2026.06',work:'跨境电商店铺运营：选品资料整理、海外社媒内容发布、回复买家咨询。',campus:'校学生会宣传部：负责活动海报与社媒宣传，策划过 2 场线上招新活动。',skills:'韩语沟通、社媒运营、商品文案、图片排版、Google 表格',certs:'TOPIK 3、英语六级',strength:'对海外消费者兴趣敏感，擅长把产品卖点转成易懂的图文内容。'},
+  ko:{area:'광저우',target:'크로스보더 커머스 마케팅 · 해외 소셜미디어 운영',school:'광동외국어무역대학교',educationTime:'2022.09 – 2026.06',work:'크로스보더 스토어 운영: 상품 선정 자료 정리, 해외 소셜미디어 콘텐츠 게시, 구매자 문의 응답.',campus:'학생회 홍보부: 행사 포스터·소셜미디어 홍보, 온라인 모집 행사 2건 기획.',skills:'한국어 소통, 소셜미디어 운영, 상품 카피, 이미지 편집, Google Sheets',certs:'TOPIK 3, 영어 6급',strength:'해외 소비자 관심사에 민감하고 제품 장점을 쉬운 글·이미지 콘텐츠로 풀어내는 데 능합니다.'}}}
+];
 const tipsData=[['研究目标岗位和招聘要求，列出与自身经历相符的证据。','지원 직무와 채용 요건을 조사하고 본인의 경험에 해당하는 근거를 정리하세요.'],['准备30—60秒自我介绍，突出目标与真实经历。','30~60초 자기소개를 준비하고 목표와 실제 경험을 강조하세요.'],['使用STAR（情境、任务、行动、结果）组织真实事例。','STAR(상황·과제·행동·결과) 방식으로 실제 사례를 정리하세요.'],['练习团队合作、冲突解决和学习经历等行为面试问题。','협업, 갈등 해결, 학습 경험 등 행동 면접 질문을 연습하세요.'],['跨语言沟通时确认理解，避免对文化作绝对化假设。','다국어 소통에서는 이해 여부를 확인하고 문화에 대한 단정은 피하세요.'],['线上面试前检查网络、麦克风、背景和镜头。','화상 면접 전 네트워크·마이크·배경·카메라를 확인하세요.'],['准备向面试官提问工作职责、团队协作与成长机会。','면접관에게 담당 업무·팀 협업·성장 기회에 대해 질문할 내용을 준비하세요.'],['面试后记录问题和改进点，进行复盘。','면접 후 질문과 개선점을 기록해 복기하세요.']];
 function currentTips(){
   if(CLOUD_INTERVIEW&&CLOUD_INTERVIEW.length){
@@ -442,9 +453,13 @@ function assistRender(){let host=document.querySelector('.cb-view.active .assist
  const sampleRow=safeNode('div','cb-sample-row');
  const sampleLabel=safeNode('label','',lang==='zh'?'参考范文':'참고 샘플');
  const sel=document.createElement('select');sel.id='resumeSampleSelect';
+ const samples=(CLOUD_RESUME&&CLOUD_RESUME.length)?CLOUD_RESUME:DEFAULT_SAMPLES;
  const ph=safeNode('option','',lang==='zh'?'选择范文（可选）':'샘플 선택(선택)');sel.append(ph);
- (CLOUD_RESUME||[]).forEach((sm,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=sm.title[lang];sel.append(o);});
- sel.addEventListener('change',()=>{const i=Number(sel.value);if(isNaN(i)||!CLOUD_RESUME[i])return;const sm=CLOUD_RESUME[i];assistantData.work=(sm.body&&sm.body.zh)||'';assistantKorean.work=(sm.body&&sm.body.ko)||'';assistRender();});
+ samples.forEach((sm,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=(sm.title&&sm.title[lang])||('샘플 '+(i+1));sel.append(o);});
+ sel.addEventListener('change',()=>{const i=Number(sel.value);if(isNaN(i)||!samples[i])return;const sm=samples[i];
+  if(sm.fields){const zf=sm.fields.zh||{},kf=sm.fields.ko||{};ASSIST_FIELDS.forEach(k=>{assistantData[k]=zf[k]||'';assistantKorean[k]=kf[k]||'';});}
+  else{assistantData.work=(sm.body&&sm.body.zh)||'';assistantKorean.work=(sm.body&&sm.body.ko)||'';}
+  assistRender();});
  sampleRow.append(sampleLabel,sel);panel.append(sampleRow);
  const actRow=safeNode('div','auto-tr-row');
  const bZh=safeNode('button','primary',A('resumeZh'));bZh.type='button';bZh.addEventListener('click',()=>generateAssist('resume','zh'));
@@ -1157,7 +1172,7 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
   const bd=document.getElementById("cbPopupBackdrop");if(bd)bd.addEventListener("click",e=>{if(e.target===bd)closePopup();});
   const fp=document.getElementById("cbFloatPopup");
   if(fp){
-    let fpTimer=null,fx=24,fy=100,fvx=1.05,fvy=0.75;
+    let fpTimer=null,fx=24,fy=100,fvx=0.7,fvy=0.5;
     const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fpStep=()=>{
       const w=fp.offsetWidth,h=fp.offsetHeight;
