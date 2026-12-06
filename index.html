@@ -118,7 +118,7 @@
 .cb-sample-row{display:flex;gap:10px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
 .cb-sample-row label{font-size:13px;font-weight:700;color:#33507a}
 .cb-sample-row select{flex:1;min-width:180px;padding:9px 11px;border:1px solid #c5d5ea;border-radius:9px;font:inherit}
-.cb-float-popup{position:fixed;top:100px;left:24px;z-index:130;max-width:280px;animation:cbFloatDrift 14s ease-in-out infinite}
+.cb-float-popup{position:fixed;top:0;left:0;z-index:130;max-width:280px;will-change:transform}
 .cb-float-card{position:relative;display:flex;flex-direction:column;gap:10px;padding:24px 26px 22px;border-radius:24px;background:linear-gradient(135deg,#fff7ee 0%,#ffe9e2 55%,#fbe3f0 100%);color:#33405c;box-shadow:0 18px 44px rgba(120,72,60,.28);border:1px solid rgba(255,255,255,.7)}
 .cb-float-deco{position:absolute;border-radius:50%;pointer-events:none}
 .cb-float-deco.d1{width:120px;height:120px;right:-42px;top:-42px;background:radial-gradient(circle,rgba(255,255,255,.65),transparent 70%)}
@@ -131,8 +131,7 @@
 .cb-float-dot{width:8px;height:8px;border-radius:50%}
 .cb-float-close{position:absolute;top:-12px;right:-12px;width:32px;height:32px;border-radius:50%;border:2px solid #fff;background:#fff;color:#33405c;font-weight:800;font-size:15px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(120,72,60,.35);z-index:2}
 .cb-float-close:hover{background:#ffe6dd;color:#c23a1f;border-color:#ffe6dd}
-@keyframes cbFloatDrift{0%{transform:translate(0,0)}20%{transform:translate(46px,34px)}40%{transform:translate(70px,8px)}60%{transform:translate(40px,-30px)}80%{transform:translate(10px,-14px)}100%{transform:translate(0,0)}}
-@media (prefers-reduced-motion: reduce){.cb-float-popup{animation:none}}
+@media (prefers-reduced-motion: reduce){.cb-float-popup{transform:none !important}}
 </style></head><body><header class="top"><div class="topbar"><div class="brand" id="cbBrand">CareerBridge</div><nav class="cb-nav" id="cbNav"><a href="#magazine" data-nav="magazine" data-cb="nav.magazine">매거진</a><a href="#jobs" data-nav="jobs" data-cb="nav.jobs">채용 · 분석</a><a href="#resume" data-nav="resume" data-cb="nav.resume">이력서 · 면접</a><a href="#events" data-nav="events" data-cb="nav.events">취업 캘린더 · 행사</a></nav><button id="language" class="lang" type="button">한국어</button></div><div class="hero cb-hero-stage"><div id="cbSlides" class="cb-slide-wrap"></div><div class="cb-hero-inner"><h1 data-t="hero">连接中韩两国的职业桥梁</h1><p data-t="subtitle">按个人条件了解中韩职业方向，查看真实招聘入口，准备双语简历与面试。</p><div class="cb-hero-actions"><a href="#jobs" class="cb-btn cb-btn-primary" data-cb="hero.ctaJobs">채용정보 바로가기</a><a href="#magazine" class="cb-btn cb-btn-ghost" data-cb="hero.ctaMag">매거진 보기</a></div></div><div class="cb-dots" id="cbDots"></div><div class="cb-controls"><button id="cbPlay" class="cb-dotbtn" type="button" aria-label="play/pause">⏸</button></div></div></header><div id="cbAnnouncement" class="cb-announce" hidden></div>
 <div id="cbFloatPopup" class="cb-float-popup" role="dialog" aria-label="CareerBridge">
   <div class="cb-float-card">
@@ -1156,7 +1155,25 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
   loadCloud();
   const close=document.getElementById("cbPopupClose");if(close)close.addEventListener("click",closePopup);
   const bd=document.getElementById("cbPopupBackdrop");if(bd)bd.addEventListener("click",e=>{if(e.target===bd)closePopup();});
-  const floatClose=document.getElementById("cbFloatClose");if(floatClose)floatClose.addEventListener("click",()=>{const fp=document.getElementById("cbFloatPopup");if(fp)fp.style.display="none";});
+  const fp=document.getElementById("cbFloatPopup");
+  if(fp){
+    let fpTimer=null,fx=24,fy=100,fvx=1.05,fvy=0.75;
+    const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fpStep=()=>{
+      const w=fp.offsetWidth,h=fp.offsetHeight;
+      const maxX=Math.max(0,window.innerWidth-w-12),maxY=Math.max(0,window.innerHeight-h-12);
+      fx+=fvx;fy+=fvy;
+      if(fx<=0){fx=0;fvx=Math.abs(fvx);}else if(fx>=maxX){fx=maxX;fvx=-Math.abs(fvx);}
+      if(fy<=0){fy=0;fvy=Math.abs(fvy);}else if(fy>=maxY){fy=maxY;fvy=-Math.abs(fvy);}
+      fp.style.transform="translate("+fx+"px,"+fy+"px)";
+    };
+    const stopFloat=()=>{if(fpTimer){clearInterval(fpTimer);fpTimer=null;}};
+    const startFloat=()=>{if(reduce||fpTimer)return;fpStep();fpTimer=setInterval(fpStep,16);};
+    window.addEventListener("resize",fpStep);
+    const floatClose=document.getElementById("cbFloatClose");
+    if(floatClose)floatClose.addEventListener("click",()=>{stopFloat();fp.style.display="none";});
+    startFloat();
+  }
   document.querySelectorAll("#cbNav a").forEach(a=>{
     a.addEventListener("click",e=>{e.preventDefault();showView(a.dataset.nav);history.replaceState(null,"","#"+a.dataset.nav);});
   });
