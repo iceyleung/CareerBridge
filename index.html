@@ -84,6 +84,18 @@
 .cb-news-card h3{color:#123b82;margin:0 0 7px;font-size:16px}
 .cb-news-card p{color:#536985;font-size:13px;margin:0}
 .cb-news-more{display:inline-block;margin-top:10px;color:#1769ca;font-size:12px;font-weight:700}
+.cb-event-group{margin-top:26px}
+.cb-event-group h3{font-size:16px;color:#123b82;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.cb-event-group h3::before{content:"";width:10px;height:10px;border-radius:3px;background:#2675d8;display:inline-block}
+.cb-event-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:1000px){.cb-event-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cb-event-grid{grid-template-columns:1fr}}
+.cb-event-card{background:#fff;border:1px solid #dce8f8;border-left:4px solid #2675d8;border-radius:15px;padding:18px;box-shadow:0 8px 22px #1c4a8310;display:flex;flex-direction:column;gap:8px}
+.cb-event-card h3{color:#123b82;margin:0;font-size:15px;line-height:1.45}
+.cb-event-time{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#155ab1;background:#e8f2ff;border-radius:18px;padding:3px 10px;align-self:flex-start}
+.cb-event-card p{color:#536985;font-size:13px;margin:0;line-height:1.6}
+.cb-event-link{margin-top:auto;display:inline-flex;align-items:center;gap:6px;color:#1769ca;font-size:12.5px;font-weight:700;text-decoration:none}
+.cb-event-link:hover{text-decoration:underline}
 .cb-news-detail{display:flex;flex-direction:column;gap:10px}
 .cb-faq{background:#fff;border:1px solid #dce8f8;border-radius:14px;padding:14px 18px;margin-bottom:10px}
 .cb-faq summary{font-weight:600;cursor:pointer;color:#16324c}
@@ -106,7 +118,7 @@
 .cb-sample-row{display:flex;gap:10px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
 .cb-sample-row label{font-size:13px;font-weight:700;color:#33507a}
 .cb-sample-row select{flex:1;min-width:180px;padding:9px 11px;border:1px solid #c5d5ea;border-radius:9px;font:inherit}
-</style></head><body><header class="top"><div class="topbar"><div class="brand" id="cbBrand">CareerBridge</div><nav class="cb-nav" id="cbNav"><a href="#magazine" data-nav="magazine" data-cb="nav.magazine">매거진</a><a href="#jobs" data-nav="jobs" data-cb="nav.jobs">채용 · 분석</a><a href="#resume" data-nav="resume" data-cb="nav.resume">이력서 · 면접</a></nav><button id="language" class="lang" type="button">한국어</button></div><div class="hero cb-hero-stage"><div id="cbSlides" class="cb-slide-wrap"></div><div class="cb-hero-inner"><h1 data-t="hero">连接中韩两国的职业桥梁</h1><p data-t="subtitle">按个人条件了解中韩职业方向，查看真实招聘入口，准备双语简历与面试。</p><div class="cb-hero-actions"><a href="#jobs" class="cb-btn cb-btn-primary" data-cb="hero.ctaJobs">채용정보 바로가기</a><a href="#magazine" class="cb-btn cb-btn-ghost" data-cb="hero.ctaMag">매거진 보기</a></div></div><div class="cb-dots" id="cbDots"></div><div class="cb-controls"><button id="cbPlay" class="cb-dotbtn" type="button" aria-label="play/pause">⏸</button></div></div></header><div id="cbAnnouncement" class="cb-announce" hidden></div><main class="wrap"><div class="cb-view active" data-view="magazine" id="viewMagazine">
+</style></head><body><header class="top"><div class="topbar"><div class="brand" id="cbBrand">CareerBridge</div><nav class="cb-nav" id="cbNav"><a href="#magazine" data-nav="magazine" data-cb="nav.magazine">매거진</a><a href="#jobs" data-nav="jobs" data-cb="nav.jobs">채용 · 분석</a><a href="#resume" data-nav="resume" data-cb="nav.resume">이력서 · 면접</a><a href="#events" data-nav="events" data-cb="nav.events">취업 캘린더 · 행사</a></nav><button id="language" class="lang" type="button">한국어</button></div><div class="hero cb-hero-stage"><div id="cbSlides" class="cb-slide-wrap"></div><div class="cb-hero-inner"><h1 data-t="hero">连接中韩两国的职业桥梁</h1><p data-t="subtitle">按个人条件了解中韩职业方向，查看真实招聘入口，准备双语简历与面试。</p><div class="cb-hero-actions"><a href="#jobs" class="cb-btn cb-btn-primary" data-cb="hero.ctaJobs">채용정보 바로가기</a><a href="#magazine" class="cb-btn cb-btn-ghost" data-cb="hero.ctaMag">매거진 보기</a></div></div><div class="cb-dots" id="cbDots"></div><div class="cb-controls"><button id="cbPlay" class="cb-dotbtn" type="button" aria-label="play/pause">⏸</button></div></div></header><div id="cbAnnouncement" class="cb-announce" hidden></div><main class="wrap"><div class="cb-view active" data-view="magazine" id="viewMagazine">
 <section class="cb-section" id="cbMagazine">
   <div class="cb-section-head cb-head-row">
     <div><h2 data-cb="mag.title">CareerBridge 매거진</h2><p data-cb="mag.sub">취업 정보와 실제 경험을 공유하는 디지털 콘텐츠</p></div>
@@ -163,6 +175,16 @@
 <div class="layout" id="cbJobs"><aside class="panel filters"><h2 data-t="filters">筛选与匹配条件</h2><div id="form"></div><div id="error" class="error" role="alert"></div><button id="reset" class="secondary wide" data-t="reset">重置筛选</button><p id="storageWarning" class="foot" hidden></p></aside><section class="panel results"><h2 data-t="jobs">职位推荐与职业分析</h2><div class="meta"><span id="count" aria-live="polite"></span><span id="sort"></span></div><div id="realSearch"></div><div id="analysisSlot"><div class="analysis-head"><span class="analysis-title" data-t="analysisTitle">职业分析</span><button id="gotoReal" class="secondary" type="button"></button></div><div id="analysisPanel"></div></div><div id="cards" class="cards"></div><div id="noResults"></div><button id="more" class="primary more" data-t="more" hidden>加载更多</button></section></div><p class="foot" data-t="footer">本地数据可离线使用。第三方搜索结果可能变化、需要登录或受网络限制；点击链接不保证存在职位。</p></div>
 
 <div class="cb-view" data-view="resume" id="viewResume"><div class="assist-host"></div></div>
+
+<div class="cb-view" data-view="events" id="viewEvents">
+<section class="cb-section" id="cbEvents">
+  <div class="cb-section-head cb-head-row">
+    <div><h2 data-cb="ev.title">求职日历 · 活动</h2><p data-cb="ev.sub">中韩求职招聘会、宣讲会与官方就业入口汇总</p></div>
+  </div>
+  <div id="cbEventGroups"></div>
+  <p class="cb-video-note" data-cb="ev.note"></p>
+</section>
+</div>
 </main>
 <footer class="cb-sitefoot"><span id="cbFootText" data-t="footer"></span><a class="cb-adminlink" href="admin.html" data-t="adminEntry">管理入口</a></footer>
 
@@ -199,7 +221,7 @@ healthcare:{title:{zh:'医疗健康',ko:'의료·건강'},cn:{salary:{zh:'6,000�
 };
 const TXT={zh:{hero:'连接中韩两国的职业桥梁',subtitle:'按个人条件了解中韩职业方向，查看真实招聘入口，准备双语简历与面试。',disclaimer:'所有职位均为虚构演示示例，不代表实时招聘；薪资仅供演示。匹配度是本地规则参考值，不是录用概率。',filters:'筛选与匹配条件',jobs:'职位推荐与职业分析',analysisTitle:'职业分析',reset:'重置筛选',more:'加载更多',close:'关闭 ×',footer:'本地数据可离线使用。第三方搜索结果可能变化、需要登录或受网络限制；点击链接不保证存在职位。',adminEntry:'管理入口',country:'工作国家',city:'工作城市',category:'职业类别',sub:'细分职业方向',salary:'期望月薪范围',min:'最低',max:'最高',major:'大学专业',languages:'语言能力',degree:'学历',graduated:'已取得学历',studying:'在读学历',student:'目前在读',experience:'工作经验',years:'正式工作年限',intern:'有相关实习',project:'有相关校园项目',all:'不限',cn:'中国',kr:'韩国',sample:'示例职位',details:'查看详情',matched:'符合筛选',score:'参考匹配度',partial:'基于部分信息计算',sort:'按参考匹配度降序；同分按职位ID',fixed:'按固定职位ID顺序',empty:'没有完全符合筛选条件的示例职位。',near:'相近示例职位（不符合全部筛选）',mismatch:'不符合条件',invalid:'薪资必须是非负数字，且最低值不能高于最高值。',storage:'浏览器会话存储不可用：刷新后可能无法恢复筛选条件。',negotiable:'面议',month:'月',year:'年',full:'全职',internType:'实习',part:'兼职',degreeNone:'不限',associate:'专科',bachelor:'本科',master:'硕士',doctor:'博士',native:'母语',none:'未填写',basic:'初级',mid:'中级',high:'高级',company:'公司',job:'职位及类别',location:'工作地点',pay:'薪资及周期',education:'学历与专业',languageReq:'语言要求',experienceReq:'经验要求',duties:'岗位职责',requirements:'任职条件',type:'工作类型',why:'匹配度及原因',search:'查找真实职位（第三方搜索）',searchTip:'下面两个平台是相关职位搜索入口，不是该示例职位的申请链接。搜索结果由第三方决定。',realSearchTitle:'按你的筛选条件查看真实招聘',realSearchTip:'下面的链接按你选择的国家与职位类别，跳转到官方招聘平台的真实搜索结果页；本站不托管招聘信息，结果以平台为准。',realSearchPick:'请先在左侧选择目标国家与职位类别，再查看真实招聘入口。',kwLabel:'岗位关键词',kwPh:'如：翻译、贸易、市场（选填）',jobType:'岗位类型',typeFull:'全职',typeIntern:'实习',typePart:'兼职',foreign:'外国人可应聘（仅韩国平台）',reason:'各项规则参考匹配',noScore:'未填写可评分信息',notMatch:'不符合',currency:'币种',unlimited:'不限',salaryHint:'金额按所选国家币种比较：中国按元，韩国按万韩元（如 250 表示 250 万韩元）；未选择国家时不能输入金额。',levelHint:'HSK 1–2 初级 / 3–4 中级 / 5–6 高级；TOPIK 1–2 / 3–4 / 5–6；CEFR A1–A2 / B1–B2 / C1–C2。仅为演示映射。',choose:'请选择',reqYears:'年',reasonPart:'部分匹配',reasonFull:'完全匹配',reasonZero:'不匹配',noReq:'无要求'},ko:{hero:'한중 양국을 잇는 직업 가교',subtitle:'개인 조건에 따라 한중 직무 방향을 탐색하고 실제 채용 입구를 확인하며 한중 이력서와 면접을 준비하세요.',disclaimer:'모든 공고는 가상의 시연용 예시이며 실시간 채용이 아닙니다. 급여는 예시이며 매칭 점수는 합격 확률이 아닙니다.',filters:'검색 및 매칭 조건',jobs:'채용 추천 · 커리어 분석',analysisTitle:'커리어 분석',reset:'필터 초기화',more:'더 보기',close:'닫기 ×',footer:'로컬 데이터는 오프라인에서 이용할 수 있습니다. 외부 검색 결과는 변동되며 로그인이나 네트워크가 필요할 수 있고 실제 공고가 보장되지 않습니다.',adminEntry:'관리자 메뉴',country:'근무 국가',city:'근무 도시',category:'직무 분야',sub:'세부 희망 직무',salary:'희망 월급 범위',min:'최저',max:'최고',major:'대학 전공',languages:'언어 능력',degree:'학력',graduated:'취득 학력',studying:'재학 중 학력',student:'현재 재학 중',experience:'경력',years:'정규 근무 연수',intern:'관련 인턴 경험',project:'관련 교내 프로젝트',all:'전체',cn:'중국',kr:'한국',sample:'예시 채용공고',details:'상세 보기',matched:'필터 일치',score:'참고 매칭 점수',partial:'일부 정보 기준 산정',sort:'참고 점수 내림차순 · 동점 시 직무 ID순',fixed:'고정 직무 ID순',empty:'필터에 완전히 맞는 예시 공고가 없습니다.',near:'유사 예시 공고 (필터 불일치)',mismatch:'불일치 조건',invalid:'급여는 0 이상의 숫자여야 하며 최저가 최고보다 클 수 없습니다.',storage:'세션 저장소를 사용할 수 없어 새로고침 후 조건이 복원되지 않을 수 있습니다.',negotiable:'협의',month:'월',year:'년',full:'정규직',internType:'인턴',part:'시간제',degreeNone:'무관',associate:'전문학사',bachelor:'학사',master:'석사',doctor:'박사',native:'모국어',none:'미입력',basic:'초급',mid:'중급',high:'고급',company:'회사',job:'직무 및 분야',location:'근무지',pay:'급여 및 기간',education:'학력 및 전공',languageReq:'언어 요건',experienceReq:'경력 요건',duties:'담당 업무',requirements:'자격 요건',type:'근무 형태',why:'매칭 점수 및 이유',search:'실제 채용 검색 (외부 사이트)',searchTip:'두 링크는 관련 직무 검색으로 연결되며 이 예시 공고의 지원 링크가 아닙니다. 검색 결과는 외부 플랫폼에 따라 달라집니다.',realSearchTitle:'선택한 조건으로 실제 채용 공고 보기',realSearchTip:'아래 링크는 선택한 국가와 직무 분야에 따라 공식 채용 플랫폼의 실제 검색 결과로 이동합니다. 이 사이트는 채용 정보를 보관하지 않으며, 결과는 플랫폼 기준입니다.',realSearchPick:'먼저 왼쪽에서 희망 국가와 직무 분야를 선택하면 실제 채용 공고 입구가 표시됩니다.',kwLabel:'희망 직무 키워드',kwPh:'예: 통역, 무역, 마케팅 (선택)',jobType:'근무 형태',typeFull:'정규직',typeIntern:'인턴',typePart:'시간제',foreign:'외국인 지원 가능 (한국 플랫폼 한정)',reason:'규칙별 참고 매칭',noScore:'평가할 입력 정보 없음',notMatch:'불일치',currency:'통화',unlimited:'무관',salaryHint:'금액은 선택한 국가 통화 기준: 중국은 위안, 한국은 만 원 (예: 250 = 250만 원). 국가 선택 후 입력하세요.',levelHint:'HSK 1–2 초급 / 3–4 중급 / 5–6 고급, TOPIK 1–2 / 3–4 / 5–6, CEFR A1–A2 / B1–B2 / C1–C2. 시연용 환산입니다.',choose:'선택',reqYears:'년',reasonPart:'부분 일치',reasonFull:'완전 일치',reasonZero:'불일치',noReq:'요건 없음'}};
 const $=id=>document.getElementById(id);let lang='zh',visible=12,active=null,opener=null;
-let CLOUD_SETTINGS=null, CLOUD_INTERVIEW=[], CLOUD_ANALYSIS=[], CLOUD_RESUME=[], CLOUD_MENTORS=[], CLOUD_FAQS=[], CLOUD_DOCS=[], CLOUD_TAGS=[], CLOUD_SLIDES=[], CLOUD_MESSAGES=[];
+let CLOUD_SETTINGS=null, CLOUD_INTERVIEW=[], CLOUD_ANALYSIS=[], CLOUD_RESUME=[], CLOUD_MENTORS=[], CLOUD_FAQS=[], CLOUD_DOCS=[], CLOUD_TAGS=[], CLOUD_SLIDES=[], CLOUD_MESSAGES=[], CLOUD_EVENTS=[];
 const defaults=()=>({country:'',city:'',category:'',sub:'',salaryMin:'',salaryMax:'',major:'',zh:'',ko:'',en:'',graduated:'',studying:'',student:false,years:'',intern:false,project:false,practice:'',keyword:'',jobType:'',foreign:false});
 let salaryDraft=null;let state=defaults(),countryPrefs={CN:{city:'',salaryMin:'',salaryMax:''},KR:{city:'',salaryMin:'',salaryMax:''}},lastLegalState=null;const t=k=>TXT[lang][k]||k;const tr=obj=>obj?.[lang]||'';
 const catName=id=>tr(CATEGORIES.find(x=>x.id===id)?.name);const majorName=id=>tr(MAJORS.find(x=>x.id===id)?.name);const cityName=j=>{let x=CITIES[j.country].find(x=>x.zh===j.city);return x?tr(x):j.city};
@@ -661,7 +683,8 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
 (function(){
   const DICT={
     ko:{
-      "nav.magazine":"매거진","nav.jobs":"채용 · 분석","nav.resume":"이력서 · 면접","nav.interview":"면접 준비","nav.analysis":"커리어 분석",
+      "nav.magazine":"매거진","nav.jobs":"채용 · 분석","nav.resume":"이력서 · 면접","nav.interview":"면접 준비","nav.analysis":"커리어 분석","nav.events":"취업 캘린더 · 행사",
+      "ev.title":"취업 캘린더 · 행사","ev.sub":"한중 채용 박람회, 설명회 및 공식 취업 입구 모음","ev.note":"일부 행사는 매년 주소가 변경되므로, 행사 일정·자격·외국인 취업 허가 요건은 제3자 공식 홈페이지의 최신 공고를 따릅니다.","ev.g1":"한국 취업 활동(중국 유학생)","ev.g2":"귀국 취업 활동(중국 유학생)","ev.g3":"한국인 중국 취업 활동","ev.open":"공식 사이트 바로가기","ev.time":"일정",
       "hero.ctaJobs":"채용정보 바로가기","hero.ctaMag":"매거진 보기",
       "mag.title":"CareerBridge 매거진","mag.sub":"취업 정보와 실제 경험을 공유하는 디지털 콘텐츠","mag.read":"읽기","mag.pending":"콘텐츠 준비 중",
       "vid.title":"매거진 영상","vid.sub":"유튜브 영상을 사이트 내에서 바로 재생할 수 있습니다","vid.note":"위 영상은 실제 사용자가 공유한 내용이며 참고용입니다.","vid.source":"원본 영상",
@@ -676,7 +699,8 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
       "popup.close":"닫기"
     },
     zh:{
-      "nav.magazine":"杂志","nav.jobs":"职位推荐 · 职业分析","nav.resume":"简历 · 面试","nav.interview":"面试准备","nav.analysis":"职业分析",
+      "nav.magazine":"杂志","nav.jobs":"职位推荐 · 职业分析","nav.resume":"简历 · 面试","nav.interview":"面试准备","nav.analysis":"职业分析","nav.events":"求职日历 · 活动",
+      "ev.title":"求职日历 · 活动","ev.sub":"中韩求职招聘会、宣讲会与官方就业入口汇总","ev.note":"部分活动链接会随场次更新，活动时间、报名资格与外籍就业许可要求，请以第三方官网最新公告为准。","ev.g1":"在韩求职活动（中国留学生）","ev.g2":"回国求职活动（中国留学生）","ev.g3":"韩国人来华求职活动","ev.open":"前往官方网站","ev.time":"时间",
       "hero.ctaJobs":"查看职位","hero.ctaMag":"浏览杂志",
       "mag.title":"CareerBridge 杂志","mag.sub":"分享求职信息与真实经验的数字内容","mag.read":"阅读","mag.pending":"内容准备中",
       "vid.title":"杂志视频","vid.sub":"可在站内直接播放 YouTube 视频","vid.note":"上述为真实用户视频分享，仅供参考","vid.source":"原视频",
@@ -725,6 +749,22 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
     {id:2,title:{ko:"면접 빈출 질문과 답변 틀",zh:"面试高频问题与回答框架"},summary:{ko:"자기소개, 지원 동기, 강점, 경험, 단점, 역질문을 준비하세요.",zh:"准备自我介绍、应聘动机、优势、经历、缺点与反问。"},detail:{ko:["자기소개(30~60초): 지원 직무와 연결되는 강점과 실제 경험을 먼저 제시하세요.","지원 동기: 왜 이 직무·이 기업인지, 본인의 목표와 연결해 설명하세요.","강점과 근거: 강점 하나를 실제 사례와 수치로 뒷받침하세요.","경험 질문: 상황·과제·행동·결과(STAR) 순으로 답변하세요.","단점: 개선하려는 노력과 함께 솔직하게 제시하세요.","역질문: 담당 업무, 팀 협업, 성장 기회에 대해 질문할 내용을 준비하세요."],zh:["自我介绍（30–60 秒）：先给出与目标岗位相关的优势和真实经历。","应聘动机：说明为何选择该岗位与企业，并与个人目标相连。","优势与依据：用真实案例和数据支撑一项优势。","经历问题：按情境、任务、行动、结果（STAR）作答。","缺点：如实说明，并附上正在改进的努力。","反问：准备好询问工作职责、团队协作与成长机会。"]}},
     {id:3,title:{ko:"유학생 취업 비자 · 필요 서류 체크리스트",zh:"留学生就业签证与材料清单"},summary:{ko:"비자 종류, 발급 절차, 준비 서류를 국가별 공고에서 확인하세요.",zh:"按官方公告核对签证类型、办理流程与材料。"},detail:{ko:["비자 종류: 취업비자·구직비자 등 목적에 맞는 종류를 확인하세요.","기본 서류: 여권, 사진, 졸업(예정) 증명서, 성적증명서, 경력·인턴 증명을 준비하세요.","초청·채용 관련: 채용 계약 또는 회사 측 초청 자료가 필요할 수 있습니다.","신청 절차: 관공서·비자 센터의 최신 공고와 서류 제출 방식을 확인하세요.","주의: 최종 요건은 국가별 공식 발표를 따르며, 이 자료는 일반 참고입니다."],zh:["签证类型：确认就业签证、求职签证等与目的相符的类别。","基础材料：护照、照片、毕业（在读）证明、成绩单、实习/经历证明。","聘用材料：可能需要聘用合同或公司出具的邀请材料。","办理流程：查阅官方机关/签证中心的最新公告与提交方式。","注意：最终要求以各国官方发布为准，本资料仅供一般参考。"]}},
     {id:4,title:{ko:"언어 능력 준비와 증명",zh:"语言能力准备与证明"},summary:{ko:"한국어·중국어·영어 능력과 공인 증명을 미리 정리하세요.",zh:"提前整理韩语、中文、英语能力与官方证明。"},detail:{ko:["한국어: TOPIK 급수와 활용 가능 수준을 기록하세요.","중국어: HSK 급수와 회화·작문 수준을 구분해 적으세요.","영어: CEFR 등급 또는 공인 시험 점수를 기재하세요.","증명서: 유효기간과 발급처를 확인하고, 지원 전 재발급 여부를 점검하세요.","실전: 면접에서는 간결하고 명확하게 의견을 전달하는 연습을 하세요."],zh:["韩语：记录 TOPIK 等级与可运用水平。","中文：区分 HSK 等级与口语、写作水平。","英语：填写 CEFR 等级或官方考试分数。","证明材料：核对有效期与出具机构，投递前确认是否需要重发。","实战：练习在面试中简洁清晰地表达观点。"]}}
+  ];
+
+  let EVENTS=[
+    {id:"EV-01",cat:"kr-in",title:{zh:"全球人才博览会 GTF",ko:"글로벌 탤런트 페어(GTF)"},time:{zh:"每年 5–6 月",ko:"매년 5–6월"},summary:{zh:"KOTRA 主办，外资企业招聘馆与海外就业专区，留学生可现场咨询、投递简历。",ko:"KOTRA 주최 외투기업 채용관·해외 취업 특설관, 유학생이 현장에서 상담하고 이력서를 제출할 수 있습니다."},url:"https://globaltalentfair.kotra.biz"},
+    {id:"EV-02",cat:"kr-in",title:{zh:"워크넷 韩国公共就业平台",ko:"워크넷 공공 취업 플랫폼"},time:{zh:"全年",ko:"연중"},summary:{zh:"韩国公共机构、一般企业招聘总入口，外国人可应聘岗位会单独标注。",ko:"공공기관·일반 기업 채용 통합 입구로, 외국인 지원 가능 공고가 별도 표시됩니다."},url:"https://www.work.go.kr"},
+    {id:"EV-03",cat:"kr-in",title:{zh:"월드잡플러스 海外就业综合信息",ko:"월드잡플러스 해외취업 종합 정보"},time:{zh:"全年",ko:"연중"},summary:{zh:"K-Move 学校、海外实习与海外招聘信息，可作为在韩就业之外的备选方向。",ko:"K-Move 스쿨·해외 인턴·해외 채용 정보를 제공하며 한국 취업 외 선택지로 참고하세요."},url:"https://www.worldjob.or.kr"},
+    {id:"EV-04",cat:"kr-in",title:{zh:"KOTRA 全球人才中心",ko:"KOTRA 글로벌 인재센터"},time:{zh:"全年",ko:"연중"},summary:{zh:"海外人才引进与人才挖掘服务，提供外国人就业咨询与企业对接。",ko:"해외인재 유치·발굴 서비스를 제공하며 외국인 구직 상담과 기업 매칭을 지원합니다."},url:"https://www.kotra.or.kr/gtc_kor/subList/40000001325"},
+    {id:"EV-05",cat:"kr-in",title:{zh:"首尔市政府（人才招聘公告）",ko:"서울특별시(인재 채용 공고)"},time:{zh:"不定期",ko:"수시"},summary:{zh:"首尔市及所属机构、外国人才相关招聘与活动公告总入口。",ko:"서울시 및 소속 기관의 외국인 인재 관련 채용·행사 공고를 확인하세요."},url:"https://www.seoul.go.kr"},
+    {id:"EV-06",cat:"cn-return",title:{zh:"国家留学人才就业服务平台",ko:"국가 유학인재 취업 서비스 플랫폼"},time:{zh:"春、秋两期招聘会",ko:"봄·가을 2회 박람회"},summary:{zh:"教育部留学服务中心主办，面向海外留学人员的线上与线下专场招聘会。",ko:"교육부 유학생서비스센터 주최, 해외 유학생 대상 온·오프라인 채용 박람회."},url:"https://lxyc.cscse.edu.cn"},
+    {id:"EV-07",cat:"cn-return",title:{zh:"中国国家人才网",ko:"중국 국가인재망"},time:{zh:"全年",ko:"연중"},summary:{zh:"人社部所属综合招聘平台，可按城市与行业检索岗位，含专项招聘行动主会场。",ko:"인력사회보장부 소속 종합 채용 플랫폼, 도시·업종별 검색과 특별 채용 행사를 제공합니다."},url:"https://www.newjobs.com.cn"},
+    {id:"EV-08",cat:"cn-return",title:{zh:"应届生求职网",ko:"영제생 취업망(yingjiesheng)"},time:{zh:"7–11 月秋招，2–4 月春招",ko:"가을 7–11월·봄 2–4월"},summary:{zh:"应届生与海归校招岗位、招聘日程与内推信息汇总。",ko:"졸업 예정자·해외 귀국자 대상 채용 정보, 채용 일정 및 추천 정보를 모았습니다."},url:"https://www.yingjiesheng.com"},
+    {id:"EV-09",cat:"cn-return",title:{zh:"中国公共招聘网",ko:"중국 공공 채용망"},time:{zh:"全年",ko:"연중"},summary:{zh:"人社部官方招聘平台，按地区与行业检索公开岗位。",ko:"인력사회보장부 공식 채용 플랫폼, 지역·업종별 공개 채용공고를 검색하세요."},url:"http://job.mohrss.gov.cn"},
+    {id:"EV-10",cat:"kr-to-cn",title:{zh:"中国国际人才交流大会（外籍人才专场）",ko:"중국 국제인재교류대회(외국인 인재관)"},time:{zh:"每年 4 月",ko:"매년 4월"},summary:{zh:"科技部与深圳市政府主办，含外籍人才对接、跨国企业与涉外岗位。",ko:"과학기술부·선전시 주최, 외국인 인재 매칭과 다국적 기업·대외 직무를 다룹니다."},url:"http://www.ciep.gov.cn"},
+    {id:"EV-11",cat:"kr-to-cn",title:{zh:"KITA 韩国贸易协会",ko:"한국무역협회(KITA)"},time:{zh:"春秋不定期",ko:"봄·가을 수시"},summary:{zh:"在华韩企招聘与 Job China 等求职服务入口。",ko:"중국 진출 한국기업 채용 및 Job China 등 구직 서비스 입구입니다."},url:"https://www.kita.org"},
+    {id:"EV-12",cat:"kr-to-cn",title:{zh:"KOTRA 贸易投资门户",ko:"KOTRA 무역투자 포털"},time:{zh:"不定期宣讲与对接",ko:"수시 설명회·매칭"},summary:{zh:"驻华贸易馆、在华韩企人才对接与就业说明会信息。",ko:"주중 무역관, 중국 진출 한국기업 인재 매칭과 취업 설명회 정보를 확인하세요."},url:"https://www.kotra.or.kr"},
+    {id:"EV-13",cat:"kr-to-cn",title:{zh:"韩国驻华使领馆公告栏",ko:"주중 한국 영사관 공지사항"},time:{zh:"全年零散发布",ko:"연중 수시"},summary:{zh:"领事馆行政、翻译、文化项目等公告，优先韩国籍人才。",ko:"영사관 행정·통역·문화 사업 채용 공고로 한국 국적 인재를 우선합니다."},url:"https://overseas.mofa.go.kr/cn-ko/brd/m_1276/list.do"}
   ];
 
   /* ===== 云端内容合并（D1 /api/content）：任何失败都静默回退内置默认，绝不让主站报错白屏 ===== */
@@ -796,6 +836,7 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
       if(Array.isArray(d.tags))CLOUD_TAGS=d.tags;
       if(Array.isArray(d.slides))CLOUD_SLIDES=d.slides;
       if(Array.isArray(d.messages))CLOUD_MESSAGES=d.messages;
+      if(Array.isArray(d.events))CLOUD_EVENTS=d.events;
       applyCloudSettings(d.settings);
       if(typeof translate==='function')translate();
       window.cbRender();
@@ -908,6 +949,29 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
     arr.forEach(g=>{const tag=cEl("span","cb-tag-pill",tr(g&&g.label));wrap.append(tag);});
   }
 
+  // ---- 求职日历 · 活动 ----
+  function renderEvents(){
+    const mount=document.getElementById("cbEventGroups");if(!mount)return;mount.replaceChildren();
+    const arr=(CLOUD_EVENTS&&CLOUD_EVENTS.length)?CLOUD_EVENTS:EVENTS;
+    const groups=[["kr-in","ev.g1"],["cn-return","ev.g2"],["kr-to-cn","ev.g3"]];
+    groups.forEach(([cat,labelKey])=>{
+      const items=arr.filter(e=>e&&e.cat===cat);
+      if(!items.length)return;
+      const g=cEl("div","cb-event-group");
+      g.append(cEl("h3","",t(labelKey)));
+      const grid=cEl("div","cb-event-grid");
+      items.forEach(ev=>{
+        const card=cEl("article","cb-event-card");
+        card.append(cEl("h3","",tr(ev.title)));
+        card.append(cEl("span","cb-event-time",t("ev.time")+" · "+tr(ev.time)));
+        card.append(cEl("p","",tr(ev.summary)));
+        if(ev.url){const a=cEl("a","cb-event-link",t("ev.open"));a.href=ev.url;a.target="_blank";a.rel="noopener noreferrer";card.append(a);}
+        grid.append(card);
+      });
+      g.append(grid);mount.append(g);
+    });
+  }
+
   // ---- 留言板 ----
   function renderMessages(){
     const wrap=document.getElementById("cbMsgList");if(!wrap)return;
@@ -971,10 +1035,10 @@ const originalTranslate=translate;translate=function(){originalTranslate();assis
     box.onclick=e=>{if(e.target===box)close();};
   }
 
-  window.cbRender=function(){renderStatic();renderPosts();renderVideos();renderMentors();renderFaqs();renderDocs();renderTags();renderMessages();bindMessageForm();renderPopup();applySectionVisibility();};
+  window.cbRender=function(){renderStatic();renderPosts();renderVideos();renderMentors();renderFaqs();renderDocs();renderTags();renderMessages();renderEvents();bindMessageForm();renderPopup();applySectionVisibility();};
 
   /* 뷰 전환 (페이지 분할) */
-  const VIEWS=["magazine","jobs","resume"];
+  const VIEWS=["magazine","jobs","resume","events"];
   function showView(name){
     let sub="";
     if(name==="analysis")name="jobs";

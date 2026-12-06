@@ -335,6 +335,23 @@ a{color:var(--blue)}
       <div id="slList" class="mat-list"></div>
     </div>
 
+    <!-- 求职日历 · 活动 -->
+    <div class="mat-group">
+      <div class="mat-head"><label data-a="matEvents">求职日历 · 活动</label><button class="btn ghost" id="evAddBtn" type="button" data-a="matAdd">＋ 新增活动</button></div>
+      <div id="evForm" class="hidden mat-form">
+        <div class="field"><label data-a="mEvCat">面向人群</label><select id="evCat"><option value="kr-in" data-a="evGroupKrIn">在韩中国留学生</option><option value="cn-return" data-a="evGroupCnReturn">回国留学生</option><option value="kr-to-cn" data-a="evGroupKrToCn">韩国人来华</option></select></div>
+        <div class="field"><label data-a="mTitleZh">中文标题</label><input type="text" id="evTitleZh"></div>
+        <div class="field"><label data-a="mTitleKo">한국어 제목</label><input type="text" id="evTitleKo"></div>
+        <div class="field"><label data-a="mEvTimeZh">时间 中文</label><input type="text" id="evTimeZh" placeholder="如：每年 4 月"></div>
+        <div class="field"><label data-a="mEvTimeKo">일정 한국어</label><input type="text" id="evTimeKo" placeholder="예: 매년 4월"></div>
+        <div class="field"><label data-a="mDescZh">中文简介</label><textarea id="evDescZh" rows="2"></textarea></div>
+        <div class="field"><label data-a="mDescKo">설명(한국어)</label><textarea id="evDescKo" rows="2"></textarea></div>
+        <div class="field"><label data-a="mUrl">官方链接</label><input type="text" id="evUrl" placeholder="https://…"></div>
+        <div class="btnrow"><button class="btn" id="evSaveBtn" type="button" data-a="jobSave">保存</button><button class="btn ghost" id="evCancelBtn" type="button" data-a="jobCancel">取消</button></div>
+      </div>
+      <div id="evList" class="mat-list"></div>
+    </div>
+
     <!-- 留言板咨询（只读 / 可删除，访客在主站提交） -->
     <div class="mat-group">
       <div class="mat-head"><label data-a="matMessages">留言板咨询</label></div>
@@ -856,10 +873,11 @@ const DICT = {
     mCat: '职业类别', mCn: '中国（薪资 / 签证 / 偏好 / 文化）', mKr: '韩国（薪资 / 签证 / 偏好 / 文化）', mSalaryZh: '薪资 中文', mSalaryKo: '薪资 韩文', mVisaZh: '签证 中文', mVisaKo: '签证 韩文', mPrefZh: '偏好 中文', mPrefKo: '偏好 韩文', mCultureZh: '文化 中文', mCultureKo: '文化 韩文',
     mDemandZh: '需求趋势 中文', mDemandKo: '需求趋势 韩文', mForeignZh: '外国人机会 中文', mForeignKo: '外国人机会 韩文', mCompeteZh: '竞争程度 中文', mCompeteKo: '竞争程度 韩文',
     mCertsZh: '推荐证书 中文（逗号分隔）', mCertsKo: '推荐证书 韩文（逗号分隔）', mPathZh: '发展路径 中文（逗号分隔）', mPathKo: '发展路径 韩文（逗号分隔）', mBodyZh: '中文范文正文', mBodyKo: '한국어 샘플 본문', mTipsZh: '中文贴士（每行一条）', mTipsKo: '한국어 팁（줄마다 한 개）',
-    matMentors: '导师 / 前辈介绍', matFaqs: '常见问答 FAQ', matDocs: '签证 / 留学资料下载', matTags: '分类标签管理', matSlides: '首页轮播 Banner', matMessages: '留言板咨询',
+    matMentors: '导师 / 前辈介绍', matFaqs: '常见问答 FAQ', matDocs: '签证 / 留学资料下载', matTags: '分类标签管理', matSlides: '首页轮播 Banner', matMessages: '留言板咨询', matEvents: '求职日历 · 活动（招聘会 / 宣讲会 / 官方入口）',
     mNameZh: '中文姓名', mNameKo: '한국어 이름', mRoleZh: '中文身份 / 职位', mRoleKo: '직책(한국어)', mPhoto: '头像图片链接（可选）', mBioZh: '中文简介', mBioKo: '한국어 소개',
     mQZh: '中文问题', mQKo: '질문(한국어)', mAZh: '中文回答', mAKo: '답변(한국어)',
     mDescZh: '中文简介', mDescKo: '설명(한국어)', mUrl: '下载 / 查看链接',
+    mEvCat: '面向人群', mEvTimeZh: '时间 中文', mEvTimeKo: '일정 한국어', evGroupKrIn: '在韩中国留学生', evGroupCnReturn: '回国留学生', evGroupKrToCn: '韩国人来华',
     mScope: '标签用途', scopeIndustry: '行业 / 方向', scopeRegion: '地区 / 城市', mLabelZh: '中文标签', mLabelKo: '태그(한국어)',
     mImage: '背景图片链接', mSubZh: '中文副标题', mSubKo: '부제(한국어)', mLink: '跳转链接（可选）',
     mCtaZh: '按钮中文文案', mCtaKo: '버튼 문구(한국어)',
@@ -896,10 +914,11 @@ const DICT = {
     mCat: '직무 분야', mCn: '중국(급여·비자·선호·문화)', mKr: '한국(급여·비자·선호·문화)', mSalaryZh: '급여 중문', mSalaryKo: '급여 한글', mVisaZh: '비자 중문', mVisaKo: '비자 한글', mPrefZh: '선호 중문', mPrefKo: '선호 한글', mCultureZh: '문화 중문', mCultureKo: '문화 한글',
     mDemandZh: '수요 트렌드 중문', mDemandKo: '수요 트렌드 한글', mForeignZh: '외국인 기회 중문', mForeignKo: '외국인 기회 한글', mCompeteZh: '경쟁 정도 중문', mCompeteKo: '경쟁 정도 한글',
     mCertsZh: '추천 자격증 중문(콤마 구분)', mCertsKo: '추천 자격증 한글(콤마 구분)', mPathZh: '성장 경로 중문(콤마 구분)', mPathKo: '성장 경로 한글(콤마 구분)', mBodyZh: '중문 샘플 본문', mBodyKo: '한국어 샘플 본문', mTipsZh: '중문 팁(줄마다 한 개)', mTipsKo: '한국어 팁(줄마다 한 개)',
-    matMentors: '멘토 / 선배 소개', matFaqs: '자주 묻는 질문 FAQ', matDocs: '비자·유학 자료 다운로드', matTags: '분류 태그 관리', matSlides: '홈 배너 슬라이드', matMessages: '방명록 상담',
+    matMentors: '멘토 / 선배 소개', matFaqs: '자주 묻는 질문 FAQ', matDocs: '비자·유학 자료 다운로드', matTags: '분류 태그 관리', matSlides: '홈 배너 슬라이드', matMessages: '방명록 상담', matEvents: '취업 캘린더 · 행사(박람회·설명회·공식 입구)',
     mNameZh: '중문 이름', mNameKo: '한국어 이름', mRoleZh: '중문 직책', mRoleKo: '직책(한국어)', mPhoto: '프로필 사진 링크(선택)', mBioZh: '중문 소개', mBioKo: '한국어 소개',
     mQZh: '중문 질문', mQKo: '질문(한국어)', mAZh: '중문 답변', mAKo: '답변(한국어)',
     mDescZh: '중문 설명', mDescKo: '설명(한국어)', mUrl: '다운로드 / 보기 링크',
+    mEvCat: '대상', mEvTimeZh: '일정 중문', mEvTimeKo: '일정 한국어', evGroupKrIn: '한국 내 중국 유학생', evGroupCnReturn: '귀국 유학생', evGroupKrToCn: '한국인 중국 취업',
     mScope: '태그 용도', scopeIndustry: '업종 / 방향', scopeRegion: '지역 / 도시', mLabelZh: '중문 태그', mLabelKo: '태그(한국어)',
     mImage: '배경 이미지 링크', mSubZh: '중문 부제', mSubKo: '부제(한국어)', mLink: '이동 링크(선택)',
     mCtaZh: '버튼 중문 문구', mCtaKo: '버튼 문구(한국어)',
@@ -918,7 +937,7 @@ function applyLang(){
   $('langBtn').textContent = lang === 'zh' ? '한국어' : '中文';
   fillJobCats(); fillAnalysisCats();
 }
-$('langBtn').addEventListener('click', () => { lang = lang === 'zh' ? 'ko' : 'zh'; applyLang(); renderStats(); renderJobs(); renderVideos(); renderInterviews(); renderAnalysis(); renderResume(); renderMentors(); renderFaqs(); renderDocs(); renderTags(); renderSlides(); renderMessages(); });
+$('langBtn').addEventListener('click', () => { lang = lang === 'zh' ? 'ko' : 'zh'; applyLang(); renderStats(); renderJobs(); renderVideos(); renderInterviews(); renderAnalysis(); renderResume(); renderMentors(); renderFaqs(); renderDocs(); renderTags(); renderSlides(); renderMessages(); renderEvents(); });
 
 // ---- API base（localStorage 优先，其次内置占位）----
 function apiBase(){
@@ -932,7 +951,7 @@ $('apiSave').addEventListener('click', () => {
 });
 
 // ---- 当前编辑包 ----
-let PACKET = { videos: DEFAULT_VIDEOS || [], posts: DEFAULT_POSTS || [], news: DEFAULT_NEWS || [], jobs: [], interview: [], analysisTemplates: [], resumeSamples: [], mentors: [], faqs: [], docs: [], tags: [], slides: [], messages: [], settings: {} };
+let PACKET = { videos: DEFAULT_VIDEOS || [], posts: DEFAULT_POSTS || [], news: DEFAULT_NEWS || [], jobs: [], interview: [], analysisTemplates: [], resumeSamples: [], mentors: [], faqs: [], docs: [], tags: [], slides: [], messages: [], events: [], settings: {} };
 
 function fillEditors(){
   $('edJobs').value = JSON.stringify(PACKET.jobs || [], null, 2);
@@ -1106,7 +1125,7 @@ function matRow(title, onEdit, onDel){
   const d=document.createElement('button');d.className='btn ghost';d.type='button';d.style.color='var(--bad)';d.textContent=t('del');d.addEventListener('click',()=>{if(confirm(t('confirmDel')))onDel();});
   btns.append(e,d);row.append(u,btns);return row;
 }
-function afterMaterialChange(){fillEditors();renderStats();renderVideos();renderInterviews();renderAnalysis();renderResume();renderMentors();renderFaqs();renderDocs();renderTags();renderSlides();renderMessages();}
+function afterMaterialChange(){fillEditors();renderStats();renderVideos();renderInterviews();renderAnalysis();renderResume();renderMentors();renderFaqs();renderDocs();renderTags();renderSlides();renderMessages();renderEvents();}
 
 // ---- YouTube 视频 ----
 function videoFields(){return {youtubeId:$('vYt').value.trim(),ratio:$('vRatio').value,title:{zh:$('vTitleZh').value.trim(),ko:$('vTitleKo').value.trim()},source:$('vSource').value.trim(),summary:{zh:$('vSumZh').value.trim(),ko:$('vSumKo').value.trim()}};}
@@ -1301,6 +1320,16 @@ const Slides=matCrud({
 });
 const renderSlides=Slides.render;
 
+// 求职日历 · 活动
+const Events=matCrud({
+  key:'events', form:'evForm', add:'evAddBtn', cancel:'evCancelBtn', save:'evSaveBtn', list:'evList',
+  fields(){return {cat:$('evCat').value,title:{zh:$('evTitleZh').value.trim(),ko:$('evTitleKo').value.trim()},time:{zh:$('evTimeZh').value.trim(),ko:$('evTimeKo').value.trim()},summary:{zh:$('evDescZh').value.trim(),ko:$('evDescKo').value.trim()},url:$('evUrl').value.trim()};},
+  valid(f){return f.title.zh&&f.title.ko;},
+  fill(r){$('evCat').value=(r&&r.cat)||'kr-in';$('evTitleZh').value=r&&r.title?r.title.zh:'';$('evTitleKo').value=r&&r.title?r.title.ko:'';$('evTimeZh').value=r&&r.time?r.time.zh:'';$('evTimeKo').value=r&&r.time?r.time.ko:'';$('evDescZh').value=r&&r.summary?r.summary.zh:'';$('evDescKo').value=r&&r.summary?r.summary.ko:'';$('evUrl').value=r?r.url||'':'';},
+  label(ev){return ev.title?ev.title[lang]:'';}
+});
+const renderEvents=Events.render;
+
 // 留言板（只读列表 + 删除，访客在主站提交）
 function renderMessages(){
   const list=$('msList'); list.replaceChildren(); const arr=PACKET.messages||[];
@@ -1357,6 +1386,7 @@ async function refreshStatus(){
       PACKET.tags = Array.isArray(j.data.tags) ? j.data.tags : (PACKET.tags || []);
       PACKET.slides = Array.isArray(j.data.slides) ? j.data.slides : (PACKET.slides || []);
       PACKET.messages = Array.isArray(j.data.messages) ? j.data.messages : (PACKET.messages || []);
+      PACKET.events = Array.isArray(j.data.events) ? j.data.events : (PACKET.events || []);
       PACKET.settings = j.data.settings || {};
       box.className = 'status ok';
       $('connText').textContent = t('connOk') + (j.updatedAt ? ' · ' + new Date(j.updatedAt).toLocaleString() : '');
@@ -1392,6 +1422,7 @@ $('btnLoad').addEventListener('click', async () => {
       PACKET.tags = Array.isArray(j.data.tags) ? j.data.tags : (PACKET.tags || []);
       PACKET.slides = Array.isArray(j.data.slides) ? j.data.slides : (PACKET.slides || []);
       PACKET.messages = Array.isArray(j.data.messages) ? j.data.messages : (PACKET.messages || []);
+      PACKET.events = Array.isArray(j.data.events) ? j.data.events : (PACKET.events || []);
       PACKET.settings = j.data.settings || {};
     }
     fillEditors(); fillSettings(); renderStats();
@@ -1606,7 +1637,7 @@ if($('authSubmit')){
 fillAnalysisCats();
 fillEditors(); fillSettings(); renderStats(); renderJobs();
 renderVideos(); renderInterviews(); renderAnalysis(); renderResume();
-renderMentors(); renderFaqs(); renderDocs(); renderTags(); renderSlides(); renderMessages();
+renderMentors(); renderFaqs(); renderDocs(); renderTags(); renderSlides(); renderMessages(); renderEvents();
 applyLang(); refreshStatus();
 maskVisible(localStorage.getItem('cb_admin_auth')!=='1');
 </script>
