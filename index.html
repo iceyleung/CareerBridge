@@ -494,27 +494,79 @@ add(['经历','경험'],[[['工作经历','직장 경력'],chronologicalExperien
 add(['技能与语言','역량 및 언어'],[[['技能','기술'],freeText('skills',locale)],[['语言','언어'],f.languages],[['证书','자격증'],freeText('certs',locale)],[['个人优势','강점'],freeText('strength',locale)],[['补充说明','추가 설명'],freeText('note',locale)]]);
 parts.push(z?'请逐项核对中韩内容是否表达同一事实；韩文输入不能新增中文原文没有的经历、资格或成果。':'중국어 원문과 한국어 내용을 항목별로 대조하세요. 한국어에 원문에 없는 경력·자격·성과를 추가하지 마세요. 번역은 자동 검증되지 않습니다.');return parts.join('\n\n');}
 function interviewText(locale){
- let z=locale==='zh',f=assistFacts(locale),p=z?'[请填写真实经历]':'[실제 경험을 입력하세요]';
- let example=freeText('work',locale)||freeText('internship',locale)||freeText('campus',locale)||p;
- let school=freeText('school',locale),target=freeText('target',locale),skills=freeText('skills',locale);
- let q=z?['请介绍一下自己。','为什么选择这个职业方向？','请描述一次团队合作经历。','遇到困难时你如何解决？','你如何学习新技能？']:['자기소개를 해주세요.','이 직무를 선택한 이유는 무엇인가요?','협업 경험을 설명해 주세요.','어려운 문제를 어떻게 해결했나요?','새로운 역량을 어떻게 학습하나요?'];
- let specific=categoryQuestions[state.category]||['你会如何开展这类岗位的工作？','이 직무의 업무를 어떻게 시작하겠습니까?'];
- let lines=[z?'自我介绍模板':'자기소개 템플릿',
- (z?'您好，我是':'안녕하세요, 저는 ')+(freeText('name',locale)||p)+(z?'。':'입니다.')+
- (school?(z?' 我就读/毕业于':' 저는 ')+school+(z?'。':'에서 공부했습니다.'):'')+
- (target?(z?' 目标岗位是':' 희망 직무는 ')+target+(z?'。':'입니다.'):'')+
- (f.category?(z?' 职业领域是':' 직무 분야는 ')+f.category+(z?'。':'입니다.'):'')+
- (skills?(z?' 相关技能：':' 관련 역량: ')+skills+'.':'')+
- (z?' 我的相关经历是：':' 관련 경험: ')+example,
- z?'通用问题':'공통 질문'];
- q.forEach((question,i)=>{lines.push((i+1)+'. '+question);lines.push((z?'回答框架：用真实经历说明背景、行动和结果：':'답변 구성: 실제 경험의 배경·행동·결과를 설명하세요: ')+(i===2||i===3?example:p));});
- lines.push(z?'职业专项问题':'직무 질문','6. '+specific[z?0:1]);
- lines.push((z?'回答框架：说明针对':'답변 구성: ')+(target||f.category||p)+(z?'的具体方法，补充真实案例：':' 관련 구체적인 방법과 실제 사례: ')+example);
- lines.push(z?'准备建议':'준비 제안');
- let rec=DATA.filter(j=>(!state.country||j.country===state.country)&&(!state.category||j.category===state.category)).slice(0,1)[0];
+ let z=locale==='zh',f=assistFacts(locale);
+ const P={name:freeText('name',locale),school:freeText('school',locale),target:freeText('target',locale),skills:freeText('skills',locale),strength:freeText('strength',locale),improve:freeText('improve',locale),work:chronologicalExperience('work',locale),intern:chronologicalExperience('internship',locale),campus:chronologicalExperience('campus',locale),certs:freeText('certs',locale),note:freeText('note',locale)};
+ const exp=P.work||P.intern||P.campus||'';
+ const lines=[];
+ lines.push(z?'一、自我介绍（参考稿）':'1. 자기소개(참고 초안)');
+ lines.push(buildIntro(z,P,f,exp));
+ lines.push(z?'二、常见问题与回答思路':'2. 공통 질문과 답변 방향');
+ const qa=generalQA(z);
+ qa.forEach((item,i)=>{lines.push((i+1)+'. '+item.q);lines.push('   '+(z?'回答思路：':'답변 방향: ')+item.a);});
+ lines.push(z?'三、岗位专项问题':'3. 직무 전문 질문');
+ const sp=categoryQuestions[state.category]||[z?'你会如何开展这类岗位的工作？':'이 직무의 업무를 어떻게 시작하겠습니까?'];
+ lines.push((qa.length+1)+'. '+sp[z?0:1]);
+ lines.push('   '+(z?'回答思路：':'답변 방향: ')+specificAnswer(z,P,f,exp));
+ lines.push(z?'四、面试前准备':'4. 면접 전 준비');
+ prepList(z).forEach(x=>lines.push('• '+x));
+ const rec=DATA.filter(j=>(!state.country||j.country===state.country)&&(!state.category||j.category===state.category)).slice(0,1)[0];
  if(rec)lines.push((z?'参考示例职位：':'참고 예시 직무: ')+rec.title[locale]+' · '+(z?'要求：':'요건: ')+rec.requirements[locale]);
- (z?['1. 核对目标岗位要求并准备真实案例。','2. 用STAR结构练习回答并控制时间。','3. 检查语言表达、网络和面试设备。']:['1. 직무 요건을 확인하고 실제 사례를 준비하세요.','2. STAR 구조로 답변을 연습하고 시간을 관리하세요.','3. 언어 표현과 네트워크·면접 장비를 점검하세요.']).forEach(x=>lines.push(x));
  return lines.join('\n\n');
+}
+function buildIntro(z,P,f,exp){
+ const parts=[];
+ if(z){
+  parts.push('您好，我是'+(P.name||'应聘者')+'。');
+  if(P.school)parts.push('我就读/毕业于'+P.school+'。');
+  const aim=P.target||f.category;if(aim)parts.push('希望应聘'+aim+'方向。');
+  if(P.skills)parts.push('相关技能：'+P.skills+'。');
+  if(exp)parts.push('相关经历：'+exp);
+  if(P.strength)parts.push('我的优势在于'+P.strength+'。');
+ }else{
+  parts.push('안녕하세요, 저는 '+(P.name||'지원자')+'입니다.');
+  if(P.school)parts.push(P.school+'에서 공부했습니다.');
+  const aim=P.target||f.category;if(aim)parts.push(aim+' 직무에 지원했습니다.');
+  if(P.skills)parts.push('관련 역량: '+P.skills+'.');
+  if(exp)parts.push('관련 경험: '+exp);
+  if(P.strength)parts.push('강점은 '+P.strength+'입니다.');
+ }
+ return parts.join(' ');
+}
+function generalQA(z){
+ return z?[
+  {q:'请介绍一下自己。',a:'先用一句话说明求职方向，再按「学校/专业 → 相关技能 → 一段最相关经历」展开，控制在 1 分钟左右。'},
+  {q:'为什么选择这个职业方向？',a:'结合你的专业、技能或实习/项目经历说明动机，避免空泛表态；可提到目标岗位看重的能力。'},
+  {q:'请描述一次团队合作经历。',a:'用 STAR 方式讲：背景与你的角色 → 具体行动 → 配合结果；优先使用实习或校园项目经历。'},
+  {q:'遇到困难或意见分歧时你如何处理？',a:'说明问题本身、你采取的行动和最终结果；如果仍有不足，可坦诚说明后续改进。'},
+  {q:'你如何学习一项新技能？',a:'结合已掌握的技能或证书举例，说明学习途径、练习方式和在实际任务中的运用。'}
+ ]:[
+  {q:'자기소개를 해주세요.',a:'한 문장으로 지원 방향을 말한 뒤, 학교/전공 → 보유 기술 → 가장 관련 있는 경험 순서로 1분 내외로 정리하세요.'},
+  {q:'이 직무를 선택한 이유는 무엇인가요?',a:'전공·기술·인턴/프로젝트 경험과 연결해 동기를 설명하고, 직무가 중시하는 역량을 함께 언급하세요.'},
+  {q:'협업 경험을 설명해 주세요.',a:'STAR 방식으로 배경과 본인 역할 → 구체 행동 → 협업 결과를 말하세요. 인턴이나 교내 프로젝트 경험을 우선 활용하세요.'},
+  {q:'어려운 문제나 의견 차이를 어떻게 해결했나요?',a:'문제 상황, 본인의 행동, 최종 결과를 설명하고, 부족했던 점이 있다면 이후 개선 방향을 함께 말하세요.'},
+  {q:'새로운 기술은 어떻게 학습하나요?',a:'이미 보유한 기술이나 자격증을 예로 들어, 학습 경로·연습 방식·실무 적용 과정을 설명하세요.'}
+ ];
+}
+function specificAnswer(z,P,f,exp){
+ const aim=P.target||f.category||(z?'目标岗位':'희망 직무');
+ const skill=P.skills||(z?'岗位相关技能':'직무 관련 기술');
+ const ex=exp||(z?'相关项目/实习':'관련 프로젝트/인턴');
+ return z
+  ?'围绕「'+aim+'」说明你会先了解哪些工作内容、用到哪些技能（'+skill+'），并用一段真实经历（'+ex+'）佐证你的执行力。'
+  :'「'+aim+'」관련 업무를 어떻게 파악하고 어떤 역량('+skill+')을 활용할지 설명한 뒤, 실제 경험('+ex+')으로 실행력을 보여주세요.';
+}
+function prepList(z){
+ return z?[
+  '核对目标岗位的职责与要求，准备 2–3 个可展开的真实案例。',
+  '用 STAR 结构练习常见问题，控制每题回答在 1–2 分钟。',
+  '提前检查语言表达、网络、麦克风/摄像头与面试背景。',
+  '把简历中的经历、技能、证书再核对一遍，确保口述与书面一致。'
+ ]:[
+  '지원 직무의 업무와 요건을 확인하고, 구체적으로 풀어낼 실제 사례 2~3개를 준비하세요.',
+  'STAR 구조로 공통 질문을 연습하고, 답변당 1~2분 내외로 시간을 조절하세요.',
+  '언어 표현, 네트워크, 마이크·카메라, 면접 배경을 미리 점검하세요.',
+  '이력서의 경험·기술·자격증을 다시 확인하고, 구술 내용과 서류가 일치하는지 맞추세요.'
+ ];
 }
 const ANALYSIS_FALLBACK={cn:{salary:{zh:'按岗位与城市浮动',ko:'직무·도시에 따라 변동'},visa:{zh:'按目标国家用工与签证要求准备材料',ko:'목적국 취업·비자 요건에 따라 준비'},pref:{zh:'看重专业能力、相关经历与沟通协作',ko:'전문 역량·관련 경험·소통 협업 중시'},culture:{zh:'节奏因行业与团队而异',ko:'업계·팀마다 업무 속도가 다름'}},kr:{salary:{zh:'按岗位与城市浮动',ko:'직무·도시에 따라 변동'},visa:{zh:'按目标国家用工与签证要求准备材料',ko:'목적국 취업·비자 요건에 따라 준비'},pref:{zh:'看重专业能力、语言与履历',ko:'전문 역량·언어·경력 중시'},culture:{zh:'流程规范，重视协作与标准',ko:'절차가 정비되었고 협업·기준 중시'}},demand:{zh:'需求平稳',ko:'수요 안정'},foreign:{zh:'双语背景有助于涉外岗位',ko:'양국어 배경은 대외 직무에 유리'},compete:{zh:'竞争中等',ko:'경쟁 보통'},certs:{zh:['相关职业资格','语言能力等级证书'],ko:['관련 자격증','TOPIK']},path:{zh:['入门岗位 → 独立承担 → 资深/主管','按专业方向深耕或转向综合管理'],ko:['입문 직무 → 독자 담당 → 시니어·팀장','전문 분야 심화 또는 종합 관리로 전환']}};
 function analysisTpl(){const cloud=(CLOUD_ANALYSIS||[]).find(x=>x&&x.cat===state.category);if(cloud)return cloud;return ANALYSIS_TEMPLATES[state.category]||ANALYSIS_FALLBACK;}
